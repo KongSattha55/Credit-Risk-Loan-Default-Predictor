@@ -5,13 +5,13 @@ LightGBM Hyperparameter Tuning with Optuna
 Step 1 of the modeling pipeline.
 
 Usage:
-    python src/tune_lightgbm.py                   # 50 trials (default)
-    python src/tune_lightgbm.py --n-trials 100    # custom trial count
+    python src/tune_lightgbm.py                   # train with RECIPE, no search
+    python src/tune_lightgbm.py --n-trials 50     # search with Optuna first
     python src/tune_lightgbm.py --n-trials 20 --timeout 1800  # 30-min cap
 
 Outputs:
     • MLflow run: "lgbm_tuning" experiment → best params & all trial metrics
-    • MLflow run: "lgbm_best_retrained" → final model trained on train+val
+    • MLflow run: "lgbm_final" → final model, trained on finished loans only
     • mlruns/artifacts/lightgbm_tuned.txt     (model in LightGBM native format)
     • mlruns/artifacts/tuning_metadata.json   (best params, threshold, metrics)
 """
@@ -55,15 +55,27 @@ import sys as _sys
 _sys.path.insert(0, str(PROJECT_ROOT))
 from src.leakage import TARGET as _TARGET, feature_columns  # noqa: E402
 from src.splits import (  # noqa: E402
-    SPLIT_STRATEGY,
+    FINISHED_SPLIT,
     ensure_issue_datetime,
-    print_split_summary,
-    split_xy_by_issue_date,
+    recency_weights,
+    split_xy_finished,
 )
 
 TARGET       = _TARGET
 RANDOM_STATE = 42
 EXPERIMENT   = "loan-default-lightgbm"
+MAX_TREES    = 3000
+TRAIN_HALF_LIFE = 12   # months; newer training loans count more
+
+# Best Brier score in src/retrain_backtest.py ("shallow, AUC stop"): the shallow
+# trees from V2 with the regularisation Optuna found for the original model.
+RECIPE = {
+    "boosting_type": "gbdt", "random_state": RANDOM_STATE,
+    "learning_rate": 0.035, "num_leaves": 15, "max_depth": 5, "min_child_samples": 150,
+    "subsample": 0.814128447453303, "subsample_freq": 1, "colsample_bytree": 0.544105660805866,
+    "reg_alpha": 7.894636448253254, "reg_lambda": 0.14779159361503913,
+    "min_split_gain": 0.33994961506577265, "scale_pos_weight": 3.7991397353192484,
+}
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -111,8 +123,8 @@ def make_splits(
     issue_d: pd.Series,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame,
            pd.Series,     pd.Series,     pd.Series]:
-    """Split data into fixed origination-date windows."""
-    return split_xy_by_issue_date(X, y, issue_d)
+    """Finished loans for training and calibration; 2017 onward for testing."""
+    return split_xy_finished(X, y, issue_d)
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -120,11 +132,11 @@ def make_splits(
 # ══════════════════════════════════════════════════════════════════════════
 
 def make_lgb_datasets(
-    X_train, y_train, X_val, y_val
+    X_train, y_train, X_val, y_val, weight=None
 ) -> tuple[lgb.Dataset, lgb.Dataset, list[str]]:
     cat_cols = X_train.select_dtypes(include=["category"]).columns.tolist()
     lgb_train = lgb.Dataset(
-        X_train, label=y_train,
+        X_train, label=y_train, weight=weight,
         categorical_feature=cat_cols or "auto",
         free_raw_data=False,
     )
@@ -221,70 +233,52 @@ def build_objective(
 
 
 # ══════════════════════════════════════════════════════════════════════════
-# 5.  Final Model — retrain on train + val
+# 5.  Final Model
 # ══════════════════════════════════════════════════════════════════════════
+
+def fit_final_booster(params: dict, lgb_train: lgb.Dataset, lgb_val: lgb.Dataset) -> lgb.Booster:
+    """
+    Train on the training loans only and stop on AUC alone.
+
+    The original model watched log loss too. Class weighting inflates the raw
+    probabilities, so log loss worsened early and stopped training at 26 trees
+    while ranking was still improving. Calibration repairs the probabilities later.
+    """
+    return lgb.train(
+        {**params, "metric": "auc"},
+        train_set=lgb_train,
+        num_boost_round=MAX_TREES,
+        valid_sets=[lgb_val],
+        valid_names=["calibration"],
+        callbacks=[lgb.early_stopping(stopping_rounds=100, verbose=False), lgb.log_evaluation(period=100)],
+    )
+
 
 def train_final_model(
     best_params: dict,
-    best_iteration: int,
+    model_type: str,
+    lgb_train: lgb.Dataset,
+    lgb_val: lgb.Dataset,
     X_train: pd.DataFrame,
     X_val: pd.DataFrame,
     X_test: pd.DataFrame,
-    y_train: pd.Series,
     y_val: pd.Series,
     y_test: pd.Series,
     cat_cols: list[str],
     data_source: str,
     mlflow_run_id_study: str,
-    split_strategy: str = SPLIT_STRATEGY,
+    split_strategy: str = FINISHED_SPLIT,
 ) -> None:
-    """Retrain on train+val using best params; evaluate on test set; log to MLflow."""
+    """Train, choose the tree count on the calibration loans, score 2017+, log to MLflow."""
 
-    X_trainval = pd.concat([X_train, X_val], ignore_index=True)
-    y_trainval = pd.concat([y_train, y_val], ignore_index=True)
-
-    lgb_trainval = lgb.Dataset(
-        X_trainval, label=y_trainval,
-        categorical_feature=cat_cols or "auto",
-        free_raw_data=False,
-    )
-
-    # Re-validate on the val set to pick threshold (never touch test for this)
-    lgb_val_tmp = lgb.Dataset(
-        X_val, label=y_val,
-        categorical_feature=cat_cols or "auto",
-        reference=lgb_trainval,
-        free_raw_data=False,
-    )
-
-    final_params = {k: v for k, v in best_params.items()
-                    if k not in ("n_estimators", "metric")}
-    final_params.update({
-        "objective":  "binary",
-        "metric":     ["auc", "binary_logloss", "average_precision"],
-        "verbosity":  -1,
-        "n_jobs":     -1,
-    })
+    final_params = {**best_params, "objective": "binary", "verbosity": -1, "n_jobs": -1}
 
     mlflow.set_tracking_uri(MLFLOW_URI)
     mlflow.set_experiment(EXPERIMENT)
 
-    with mlflow.start_run(run_name="lgbm_best_retrained") as run:
+    with mlflow.start_run(run_name="lgbm_final") as run:
         t0 = time.time()
-
-        # ── Train ─────────────────────────────────────────────────────────
-        callbacks = [
-            lgb.early_stopping(stopping_rounds=50, verbose=False),
-            lgb.log_evaluation(period=100),
-        ]
-        final_model = lgb.train(
-            final_params,
-            train_set=lgb_trainval,
-            num_boost_round=best_iteration + 100,   # slight buffer
-            valid_sets=[lgb_val_tmp],
-            valid_names=["val"],
-            callbacks=callbacks,
-        )
+        final_model = fit_final_booster(final_params, lgb_train, lgb_val)
         train_time = time.time() - t0
 
         # ── Val probabilities → threshold ────────────────────────────────
@@ -335,7 +329,7 @@ def train_final_model(
     final_model.save_model(str(model_path))
 
     metadata = {
-        "model_type":          "LightGBM (Optuna-tuned)",
+        "model_type":          model_type,
         "mlflow_run_id":       run_id,
         "best_iteration":      final_model.best_iteration,
         "threshold":           round(best_thresh, 4),
@@ -388,10 +382,10 @@ def train_final_model(
 # 6.  Main
 # ══════════════════════════════════════════════════════════════════════════
 
-def main(n_trials: int = 50, timeout: int | None = None) -> None:
+def main(n_trials: int = 0, timeout: int | None = None) -> None:
     print("=" * 60)
     print("  LightGBM Hyperparameter Tuning — Optuna")
-    print(f"  Trials: {n_trials}  |  Timeout: {timeout or 'none'}s  |  Split: {SPLIT_STRATEGY}")
+    print(f"  Trials: {n_trials}  |  Timeout: {timeout or 'none'}s  |  Split: {FINISHED_SPLIT}")
     print("=" * 60)
 
     # ── Load data ─────────────────────────────────────────────────────────
@@ -404,7 +398,10 @@ def main(n_trials: int = 50, timeout: int | None = None) -> None:
     # ── Split ─────────────────────────────────────────────────────────────
     print("\n[2/5] Splitting data …")
     X_train, X_val, X_test, y_train, y_val, y_test = make_splits(X, y, issue_d=issue_d)
-    print_split_summary(issue_d, y)
+    for name, part in (("Train", y_train), ("Calibration", y_val), ("Test 2017+", y_test)):
+        dates = issue_d.loc[part.index]
+        print(f"      {name:12s}: {len(part):>9,} rows  |  default rate {part.mean():6.2%}  |  "
+              f"{dates.min():%Y-%m} to {dates.max():%Y-%m}")
 
     neg  = (y_train == 0).sum()
     pos  = (y_train == 1).sum()
@@ -413,9 +410,27 @@ def main(n_trials: int = 50, timeout: int | None = None) -> None:
 
     # ── LightGBM datasets ────────────────────────────────────────────────
     print("\n[3/5] Building lgb.Dataset objects …")
-    lgb_train, lgb_val, cat_cols = make_lgb_datasets(X_train, y_train, X_val, y_val)
+    lgb_train, lgb_val, cat_cols = make_lgb_datasets(
+        X_train, y_train, X_val, y_val, recency_weights(issue_d.loc[X_train.index], TRAIN_HALF_LIFE))
     print(f"      Categorical cols : {len(cat_cols)}")
 
+    study_run_id = "none"
+    best_params, model_type = RECIPE, "LightGBM"
+    if n_trials:
+        best_params, study_run_id = run_search(
+            lgb_train, lgb_val, X_val, y_val, scale_pos_weight, n_trials, timeout, data_source)
+        model_type = "LightGBM (Optuna-tuned)"
+
+    print("\n[5/5] Training final model …")
+    train_final_model(
+        best_params, model_type, lgb_train, lgb_val,
+        X_train=X_train, X_val=X_val, X_test=X_test, y_val=y_val, y_test=y_test,
+        cat_cols=cat_cols, data_source=data_source, mlflow_run_id_study=study_run_id,
+    )
+
+
+def run_search(lgb_train, lgb_val, X_val, y_val, scale_pos_weight, n_trials, timeout, data_source):
+    """Optuna search. Returns the best parameters and the MLflow run ID of the study."""
     # ── Optuna study ──────────────────────────────────────────────────────
     print(f"\n[4/5] Running Optuna ({n_trials} trials) …  (this may take a few minutes)\n")
     objective = build_objective(lgb_train, lgb_val, X_val, y_val, scale_pos_weight)
@@ -456,36 +471,15 @@ def main(n_trials: int = 50, timeout: int | None = None) -> None:
     for k, v in best_trial.params.items():
         print(f"    {k:25s}: {v}")
 
-    # ── Retrain & evaluate ────────────────────────────────────────────────
-    print("\n[5/5] Retraining final model on train+val …")
-    best_params = {
-        **best_trial.params,
-        "objective":     "binary",
-        "metric":        ["auc", "binary_logloss", "average_precision"],
-        "boosting_type": "gbdt",
-        "random_state":  RANDOM_STATE,
-        "n_jobs":        -1,
-        "verbosity":     -1,
-        "subsample_freq": 1,
-    }
-    best_iteration = best_trial.user_attrs.get("best_iteration", 500)
-
-    train_final_model(
-        best_params     = best_params,
-        best_iteration  = best_iteration,
-        X_train=X_train, X_val=X_val, X_test=X_test,
-        y_train=y_train, y_val=y_val, y_test=y_test,
-        cat_cols        = cat_cols,
-        data_source     = data_source,
-        mlflow_run_id_study = study_run_id,
-        split_strategy  = SPLIT_STRATEGY,
-    )
+    return {
+        **best_trial.params, "boosting_type": "gbdt", "random_state": RANDOM_STATE, "subsample_freq": 1,
+    }, study_run_id
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="LightGBM Optuna Tuning")
-    parser.add_argument("--n-trials", type=int, default=50,
-                        help="Number of Optuna trials (default: 50)")
+    parser.add_argument("--n-trials", type=int, default=0,
+                        help="Number of Optuna trials (default: 0, train with RECIPE)")
     parser.add_argument("--timeout",  type=int, default=None,
                         help="Max seconds for tuning (optional wall-clock cap)")
     args = parser.parse_args()

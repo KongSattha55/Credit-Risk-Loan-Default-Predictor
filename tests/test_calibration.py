@@ -207,10 +207,10 @@ class TestCalibrationResults:
             assert key in results, f"Missing key: {key}"
 
     def test_split_strategy_is_time_based(self, results):
-        assert results["split_strategy"] == "time_based_issue_d"
+        assert results["split_strategy"] == "finished_loans_by_term"
 
-    def test_val_period_is_2016(self, results):
-        assert results["val_period"] == "2016"
+    def test_calibration_uses_finished_loans_only(self, results):
+        assert results["val_period"].endswith("2015-09")
 
     def test_test_period_is_2017_2018(self, results):
         assert results["test_period"] == "2017-2018"

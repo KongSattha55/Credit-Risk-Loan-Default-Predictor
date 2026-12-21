@@ -34,17 +34,33 @@ def _safe_div(a: float, b: float, fill: float = 0.0) -> float:
     return result
 
 
+def _is_missing(value) -> bool:
+    return value is None or value != value
+
+
+def fill_and_cap(raw: dict, maps: dict) -> dict:
+    """Fill absent, None or NaN numbers with training medians, then cap outliers."""
+    r = {k: v for k, v in raw.items() if not _is_missing(v)}
+    for col, median in maps.get("medians", {}).items():
+        r.setdefault(col, median)
+    for col, cap in maps.get("caps", {}).items():
+        if col in r:
+            r[col] = min(max(r[col], 0.0), cap)
+    return r
+
+
 def apply_feature_engineering(raw: dict, maps: dict) -> dict:
     """
     Replicate src/feature_engineering.py transforms on a single-row input dict.
     Returns a new dict with engineered features.
 
-    maps: contents of mlruns/artifacts/encoding_maps.json.
+    maps: contents of mlruns/artifacts/encoding_maps.json, including the
+    training medians and caps used by fill_and_cap.
     Missing keys (e.g. emp_title_log_freq after pruning) are tolerated; the
     corresponding feature is skipped and the model input dict will simply not
     contain it — callers align to `feature_columns` from model metadata.
     """
-    r = dict(raw)
+    r = fill_and_cap(raw, maps)
 
     # ── Ordinal encodings ─────────────────────────────────────────────────
     r["grade_enc"]               = float(maps["grade"].get(r.get("grade", ""), 4))

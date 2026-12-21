@@ -12,8 +12,9 @@ charged-off balance is also funded for CHARGE_OFF_LAG_MONTHS after payments stop
 
 Loans issued 2012-2015 are used because most have finished. Unfinished ones are
 kept, with an assumed share of the remaining balance repaid (UNFINISHED_REPAID)
-and no further interest. The served model was trained on these loans, so its
-ranking looks slightly better here than it would on new applicants.
+and no further interest. The served model trained on some of these loans (36-month
+to September 2014, 60-month to September 2012), so its ranking looks slightly
+better on them than it would on new applicants.
 
 The cutoffs in PROPOSED are served after `python src/serving.py` rebuilds the
 bundle. After a retrain, review them before updating PROPOSED_FOR.
@@ -36,6 +37,7 @@ import pandas as pd
 from src import data_cleaning as dc
 from src import serving
 from src.feature_engineering import engineer_features
+from src.splits import finished_split_masks
 
 FUNDING_COST = 0.05
 SERVICING_FEE = 0.01
@@ -43,10 +45,10 @@ CHARGE_OFF_LAG_MONTHS = 5
 UNFINISHED_REPAID = {"current": 0.9, "late": 0.1}
 FIRST_YEAR, LAST_YEAR = 2012, 2015
 SELECT_FROM = 2013
-# Cutoffs to serve, by term. 60 months uses 0.40 instead of the
-# best 0.45: slightly less profit, but better under harsher assumptions.
-PROPOSED = {36: 0.2409, 60: 0.40}
-PROPOSED_FOR = "6126eac1b16e"   # start of the SHA-256 of the model they were chosen for
+# Cutoffs to serve, by term. Slightly below the best at 5% funding (0.20 and 0.35):
+# under 0.5% less profit, but better if funding or servicing costs are higher.
+PROPOSED = {36: 0.19, 60: 0.33}
+PROPOSED_FOR = "c5b6ddd99728"   # start of the SHA-256 of the model they were chosen for
 
 CASH = ["funded_amnt", "total_pymnt", "total_rec_prncp", "total_rec_int",
         "recoveries", "collection_recovery_fee", "out_prncp"]
@@ -66,25 +68,19 @@ def score_loans() -> pd.DataFrame:
     raw["emp_length"] = dc.parse_emp_length(raw["emp_length"])
     raw["int_rate"] = dc.parse_pct(raw["int_rate"])
     raw["revol_util"] = dc.parse_pct(raw["revol_util"])
-    raw["cr_history_months"] = dc.months_since(raw.pop("earliest_cr_line"), pd.Timestamp("2019-01-01"))
+    raw["cr_history_months"] = dc.months_since(raw.pop("earliest_cr_line"), raw["issue_d"])
 
-    # Caps and medians come from the labelled loans of all years, as in
-    # data_cleaning.load_and_clean, so the features match the served model's.
+    # Same caps, medians and training rows as the served model, so the scores match.
+    bundle, model = serving.load_bundle(), serving.load_served_model()
+    raw = raw[raw["issue_d"].dt.year <= LAST_YEAR]
     labelled = raw["loan_status"].isin(dc.TARGET_MAP)
     x = raw.drop(columns=["loan_status", *[c for c in CASH if c != "funded_amnt"]])
-    for col, high in {"annual_inc": None, "dti": 100, "revol_util": 100, "revol_bal": None}.items():
-        x[col] = x[col].clip(0, x.loc[labelled, col].quantile(0.99) if high is None else high)
-    numeric = x.select_dtypes("number").columns
-    x = x.astype({c: "float64" for c in numeric})
-    x[numeric] = x[numeric].fillna(x.loc[labelled, numeric].median())
     x["default"] = raw["loan_status"].map(dc.TARGET_MAP).fillna(0).astype(int)
-
-    history = raw["issue_d"].dt.year <= LAST_YEAR
-    x, raw, labelled = x[history].fillna("Unknown"), raw[history], labelled[history]
+    x = dc.apply_preprocessing(x, bundle["encoding_maps"])
+    train_mask, _, _ = finished_split_masks(raw["issue_d"], raw["term"])
     with contextlib.redirect_stdout(io.StringIO()):
-        features, _ = engineer_features(x, fit_mask=labelled.to_numpy())
+        features, _ = engineer_features(x, fit_mask=(train_mask & labelled).to_numpy())
 
-    bundle, model = serving.load_bundle(), serving.load_served_model()
     columns = bundle["feature_columns"]
     raw = raw.assign(pd=model.predict_proba(features[columns])[:, 1])
 

@@ -15,9 +15,10 @@ PreFitCalibratedClassifier provides the identical behaviour:
   • CalibratedClassifierCV is used internally for the fit step.
 
 Split strategy (src/splits.py — centralized time-based split):
-  • Train  : issue_d < 2016-01-01
-  • Val    : 2016-01-01 <= issue_d < 2017-01-01  ← calibrators fit here
-  • Test   : issue_d >= 2017-01-01               ← all metrics reported here
+  • Train       : finished loans, except the newest 12 months of each term
+  • Calibration : those newest 12 months        ← calibrators fit here
+  • Test        : issue_d >= 2017-01-01          ← metrics below; early-resolved loans only
+Finished-loan test results are in artifacts/retrain_backtest.json.
 
 Usage:
     python src/calibrate.py
@@ -64,7 +65,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.calibration_classes import LGBMBoosterWrapper, PreFitCalibratedClassifier  # noqa: E402
 from src.leakage import TARGET, leakage_columns_present   # noqa: E402
-from src.splits import print_split_summary, split_xy_by_issue_date  # noqa: E402
+from src.splits import FINISHED_SPLIT, recency_weights, split_xy_finished  # noqa: E402
 
 INTERIM_PATH  = PROJECT_ROOT / "data" / "interim"   / "loans_features.parquet"
 CLEANED_PATH  = PROJECT_ROOT / "data" / "processed" / "loans_cleaned.parquet"
@@ -76,6 +77,7 @@ MLFLOW_URI    = str(PROJECT_ROOT / "mlruns")
 
 RANDOM_STATE  = 42
 EXPERIMENT    = "loan-default-calibration"
+HALF_LIFE     = 6   # months; newer calibration loans count more
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -142,7 +144,7 @@ def _load_splits() -> tuple[
     for col in X.select_dtypes(include=["object"]).columns:
         X[col] = X[col].astype("category")
 
-    X_train, X_val, X_test, y_train, y_val, y_test = split_xy_by_issue_date(
+    X_train, X_val, X_test, y_train, y_val, y_test = split_xy_finished(
         X, y, issue_d
     )
     return X_train, X_val, X_test, y_train, y_val, y_test, feat_cols, source
@@ -232,7 +234,7 @@ def _plot_calibration(
 
     plt.suptitle(
         "Probability Calibration — LendingClub Loan Default Predictor\n"
-        "Val: 2016  |  Test: 2017–2018  |  Split: time_based_issue_d",
+        "Calibrated on finished loans  |  Test: 2017–2018, early-resolved loans only",
         fontsize=11, fontweight="bold", y=1.02,
     )
     plt.tight_layout()
@@ -275,13 +277,6 @@ def main(n_bins: int = 10) -> None:
 
     # ── 2. Load data + time-based split ───────────────────────────────────
     print("\n[2/6] Applying time-based split (src/splits.py) …")
-    df_tmp = (
-        pd.read_parquet(INTERIM_PATH) if INTERIM_PATH.exists()
-        else pd.read_parquet(CLEANED_PATH)
-    )
-    print_split_summary(df_tmp["issue_d"], df_tmp[TARGET])
-    del df_tmp
-
     _, X_val, X_test, _, y_val, y_test, feat_cols, source = _load_splits()
     print(f"\n      Data source : {source}")
     print(f"      Features    : {len(feat_cols)}")
@@ -290,7 +285,7 @@ def main(n_bins: int = 10) -> None:
     print(f"      Test default rate : {y_test.mean():.3%}")
 
     # ── 3. Build wrapper and fit calibrators on val set ───────────────────
-    print("\n[3/6] Fitting calibrators on 2016 validation set …")
+    print("\n[3/6] Fitting calibrators on the newest finished loans …")
     wrapper = LGBMBoosterWrapper(booster, best_iteration=best_it)
 
     # PreFitCalibratedClassifier = CalibratedClassifierCV(cv="prefit") equivalent
@@ -299,10 +294,10 @@ def main(n_bins: int = 10) -> None:
     cal_sigmoid  = PreFitCalibratedClassifier(wrapper, method="sigmoid")
     cal_isotonic = PreFitCalibratedClassifier(wrapper, method="isotonic")
 
-    cal_sigmoid.fit(X_val,  y_val)
-    cal_isotonic.fit(X_val, y_val)
-    print("      Sigmoid  (Platt scaling)    — fitted on 2016 val set")
-    print("      Isotonic (non-parametric)   — fitted on 2016 val set")
+    issue_d = pd.read_parquet(INTERIM_PATH, columns=["issue_d"])["issue_d"].loc[X_val.index]
+    weight = recency_weights(issue_d, HALF_LIFE)
+    cal_sigmoid.fit(X_val, y_val, sample_weight=weight)
+    cal_isotonic.fit(X_val, y_val, sample_weight=weight)
 
     # ── 4. Evaluate on held-out test set ──────────────────────────────────
     print("\n[4/6] Evaluating on 2017–2018 test set …")
@@ -387,8 +382,8 @@ def main(n_bins: int = 10) -> None:
 
     # Standalone JSON for tests and downstream scripts
     cal_results = {
-        "split_strategy":    "time_based_issue_d",
-        "val_period":        "2016",
+        "split_strategy":    FINISHED_SPLIT,
+        "val_period":        f"{issue_d.min():%Y-%m} to {issue_d.max():%Y-%m}",
         "test_period":       "2017-2018",
         "n_val":             int(len(X_val)),
         "n_test":            int(len(X_test)),
@@ -405,7 +400,7 @@ def main(n_bins: int = 10) -> None:
     print(f"  artifacts/calibration_results.json")
 
     meta.update({
-        "calibration_split_strategy":       "time_based_issue_d",
+        "calibration_split_strategy":       FINISHED_SPLIT,
         "calibration_n_bins":               n_bins,
         "calibration_best_method":          best_method,
         "calibration_brier_raw":            raw_m["brier"],
@@ -432,7 +427,7 @@ def main(n_bins: int = 10) -> None:
             "n_bins":             n_bins,
             "best_method":        best_method,
             "data_source":        source,
-            "split_strategy":     "time_based_issue_d",
+            "split_strategy":     FINISHED_SPLIT,
             "n_val":              len(X_val),
             "n_test":             len(X_test),
             "base_run_id":        meta.get("mlflow_run_id", ""),

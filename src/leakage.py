@@ -38,6 +38,11 @@ NON_FEATURE_COLS = (
     "funded_amnt_inv",
     "fico_range_high",
     "emp_title",
+    "emp_title_log_freq",   # its map is never saved, so it could not be served
+    # Not collected before late 2015: almost every training value was a filled-in median.
+    "open_acc_6m", "open_act_il", "open_il_12m", "open_il_24m", "mths_since_rcnt_il",
+    "total_bal_il", "il_util", "open_rv_12m", "open_rv_24m", "max_bal_bc", "all_util",
+    "inq_fi", "total_cu_tl", "inq_last_12m",
 )
 
 ALWAYS_DROP = (TARGET, *NON_FEATURE_COLS, *LEAKAGE_COLS)

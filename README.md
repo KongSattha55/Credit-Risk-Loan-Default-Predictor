@@ -1,5 +1,7 @@
 # Credit Risk / Loan Default Predictor
 
+> **New here?** [PROJECT_GUIDE.md](PROJECT_GUIDE.md) explains each step and what you can learn from it.
+
 Binary classification project for predicting LendingClub loan default risk at origination time. The model uses borrower, credit, and loan application fields available when a loan is issued, then returns a probability of default and a risk label for review or downstream lending decisions.
 
 ## Current Status
@@ -9,33 +11,34 @@ Binary classification project for predicting LendingClub loan default risk at or
 | Dataset | LendingClub accepted loans, 2007-2018 |
 | Target | `default` where 1 = default / charged off / late 31-120 days, 0 = fully paid |
 | Core model | LightGBM |
-| Split strategy | Time-based using `issue_d` |
+| Split strategy | Time-based, trained on finished loans only |
 | Leakage prevention | Centralized in `src/leakage.py` |
 | Explainability | Global and local SHAP artifacts plus dashboard explanations |
 | Serving | FastAPI endpoint and Streamlit dashboard using calibrated sigmoid PDs |
 | Business analytics | Expected loss, approval/rejection trade-offs, risk-band distribution |
-| Model comparison | Six-model comparison on the same time-based split |
+| Model comparison | Six models trained and tested on the same loans |
 | Tracking | MLflow local runs and artifacts |
 | Tests | See the CI run for the current count; 3 are skipped without local data |
 
 Served model (calibrated LightGBM), from `models/serving_bundle.json`:
 
-| Metric | Validation (2016) | Test (2017+) |
+| Metric | Calibration loans | Test (2017+) |
 |---|---:|---:|
-| ROC-AUC | 0.720284 | 0.701052 |
-| Average precision / PR-AUC | 0.444823 | 0.435000 |
-| Brier score | 0.163870 | 0.175399 |
-| F1 at the cutoffs | 0.471636 | 0.465228 |
-| Recall at the cutoffs | 0.615278 | 0.573987 |
-| Share of loans flagged | 39.4% | 38.5% |
+| ROC-AUC | 0.704442 | 0.706173 |
+| Average precision / PR-AUC | 0.298246 | 0.441801 |
+| Brier score | 0.124033 | 0.182807 |
+| F1 at the cutoffs | 0.358839 | 0.438504 |
+| Recall at the cutoffs | 0.500688 | 0.449832 |
+| Share of loans flagged | 28.4% | 27.6% |
 
-- Cutoffs: refer 36-month loans at PD >= 0.2409 and 60-month loans at PD >= 0.40. Chosen for profit, assuming a 5% funding cost, not for F1 or recall. See [PROFIT_CUTOFF.md](PROFIT_CUTOFF.md)
+- Fairest estimate: AUC 0.659 and Brier 0.142, averaged over five groups of finished loans the recipe had not seen. See [RETRAIN.md](RETRAIN.md)
+- Cutoffs: refer 36-month loans at PD >= 0.19 and 60-month loans at PD >= 0.33. Chosen for profit, assuming a 5% funding cost, not for F1 or recall. See [PROFIT_CUTOFF.md](PROFIT_CUTOFF.md)
 - Model: `models/lightgbm_calibrated_sigmoid.pkl`
 - Cutoffs, metrics, features and encoding maps: `models/serving_bundle.json`
-- Features: 98 leakage-free model features
-- Split strategy: `time_based_issue_d`
+- Features: 83 leakage-free model features
+- Split strategy: `finished_loans_by_term`
 
-Validation figures are optimistic because the final model also trained on 2016 loans. Many 2017+ loans were unresolved and excluded, so test figures describe a selected group. See [PROJECT_REVIEW.md](PROJECT_REVIEW.md).
+The calibration loans also set the number of trees, so their figures are optimistic. The 2017+ loans are only those that defaulted or were repaid early, so their 26% default rate is far above a normal book.
 
 ## Problem Statement
 
@@ -64,7 +67,7 @@ Current processed data:
 | Raw accepted loans | 2,260,701 rows x 151 columns |
 | Cleaned accepted loans | 1,369,566 rows x 85 columns |
 | Feature-engineered data | 1,369,566 rows x 100 columns |
-| Final model features | 98 features |
+| Final model features | 83 features |
 
 ## Time-Based Split
 
@@ -72,9 +75,11 @@ The split logic is centralized in `src/splits.py` and uses `issue_d`.
 
 | Split | Rule | Rows | Default rate |
 |---|---|---:|---:|
-| Train | `issue_d < 2016-01-01` | 831,051 | 18.62% |
-| Validation | `2016-01-01 <= issue_d < 2017-01-01` | 297,651 | 24.46% |
+| Train | Finished loans, except the newest 12 months of each term | 305,344 | 13.61% |
+| Calibration | The newest 12 months of finished loans of each term | 270,412 | 15.86% |
 | Test | `issue_d >= 2017-01-01` | 240,864 | 26.27% |
+
+A loan counts as finished when its full term plus six months had passed by March 2019. Other research models in `src/train.py` and `src/baseline.py` still use the older split at 2016.
 
 This better mimics deployment because the model is trained on older loans and evaluated on future loans.
 
@@ -207,11 +212,11 @@ SHAP explains the booster inside the served model. Top global features in the la
 
 | Rank | Feature | Meaning |
 |---:|---|---|
-| 1 | `grade_enc` | Weaker LendingClub grades indicate higher risk |
-| 2 | `sub_grade_enc` | Weaker LendingClub sub-grades indicate higher risk |
+| 1 | `sub_grade_enc` | Weaker LendingClub sub-grades indicate higher risk |
+| 2 | `acc_open_past_24mths` | Many recently opened accounts can raise risk |
 | 3 | `int_rate_x_term` | High rate combined with longer term indicates repayment uncertainty |
-| 4 | `open_rv_24m` | More revolving accounts opened recently can raise risk |
-| 5 | `int_rate` | Higher rates indicate riskier borrowers |
+| 4 | `fico_dti_score` | A stronger credit score relative to debt lowers risk |
+| 5 | `grade_enc` | Weaker LendingClub grades indicate higher risk |
 
 ### 5. Run API
 
@@ -230,7 +235,7 @@ The API currently loads:
 - `models/lightgbm_calibrated_sigmoid.pkl` for calibrated default probabilities
 - `models/serving_bundle.json` for that model's cutoffs, metrics, features and encoding maps
 
-Both are committed. Loading fails if they do not belong together; `python src/serving.py` rebuilds the bundle. Unknown categories, impossible FICO scores and mismatched grade/sub-grade pairs return a 422.
+Both are committed. Loading fails if they do not belong together; `python src/serving.py` rebuilds the bundle. Unknown categories, impossible FICO scores and mismatched grade/sub-grade pairs return a 422. Optional fields that are left out are filled with training medians, so send as many as you can.
 
 ### 6. Run Dashboard
 
@@ -259,7 +264,7 @@ pytest tests/ -v
 Latest local result:
 
 ```text
-230 passed
+289 passed
 ```
 
 GitHub Actions also runs the test suite on pushes and pull requests.
@@ -294,20 +299,20 @@ artifacts/model_comparison.csv
 artifacts/model_comparison.json
 ```
 
-Latest comparison used the full validation/test windows and a capped 200,000-row training sample for comparison runtime.
+Every model trained on all 305,344 training loans and was tested on 2017+ loans.
 
 | Model | ROC-AUC | PR-AUC | Brier | Log Loss | F1 |
 |---|---:|---:|---:|---:|---:|
-| LightGBM | 0.706106 | 0.442494 | 0.210386 | 0.606193 | 0.494609 |
-| XGBoost | 0.704391 | 0.441801 | 0.177859 | 0.535000 | 0.492217 |
-| Calibrated LightGBM sigmoid | 0.701052 | 0.435000 | 0.175399 | 0.526919 | 0.490993 |
-| Random Forest | 0.697311 | 0.430738 | 0.211647 | 0.608582 | 0.488426 |
-| Logistic Regression | 0.690643 | 0.415379 | 0.216593 | 0.627836 | 0.481552 |
-| FICO/grade logistic baseline | 0.669895 | 0.392886 | 0.221947 | 0.635531 | 0.472395 |
+| Calibrated LightGBM sigmoid | 0.706173 | 0.441801 | 0.182807 | 0.550031 | 0.486576 |
+| XGBoost | 0.700307 | 0.433512 | 0.188028 | 0.566015 | 0.485572 |
+| LightGBM | 0.698988 | 0.431228 | 0.220387 | 0.627974 | 0.478823 |
+| Random Forest | 0.694403 | 0.426804 | 0.218236 | 0.623329 | 0.480480 |
+| Logistic Regression | 0.692794 | 0.414158 | 0.231312 | 0.667556 | 0.481536 |
+| FICO/grade logistic baseline | 0.669305 | 0.392545 | 0.234783 | 0.662712 | 0.466506 |
 
 Summary:
 
-- Best ranking model: LightGBM.
+- Best ranking model: Calibrated LightGBM sigmoid.
 - Best calibrated probability model: Calibrated LightGBM sigmoid.
 - Most interpretable model: FICO/grade logistic baseline.
 - Production recommendation: keep Calibrated LightGBM sigmoid as the production probability model.
@@ -360,9 +365,9 @@ Current calibration results file reports:
 
 | Method | ROC-AUC | PR-AUC | Brier | Log loss |
 |---|---:|---:|---:|---:|
-| Raw | 0.701052 | 0.435000 | 0.182594 | 0.548032 |
-| Sigmoid | 0.701052 | 0.435000 | 0.175399 | 0.526919 |
-| Isotonic | 0.700976 | 0.431415 | 0.175444 | 0.526891 |
+| Raw | 0.706173 | 0.441801 | 0.187029 | 0.552331 |
+| Sigmoid | 0.706173 | 0.441801 | 0.182807 | 0.550031 |
+| Isotonic | 0.706054 | 0.437541 | 0.182905 | 0.549409 |
 
 Production probability outputs now use `models/lightgbm_calibrated_sigmoid.pkl`. The API and dashboard import `src.calibration_classes` before unpickling, call `predict_proba(...)[..., 1]`, and use the booster inside that same model for SHAP explainability. `artifacts/calibration_results.json` reports `leakage_in_model: []`.
 
@@ -398,7 +403,8 @@ pip install -r requirements.txt
 
 python src/data_cleaning.py
 python src/feature_engineering.py
-python src/tune_lightgbm.py --n-trials 50
+python -m src.retrain_backtest             # scores the recipe on finished loans
+python src/tune_lightgbm.py                # add --n-trials 50 to search with Optuna
 python src/calibrate.py                    # also rebuilds models/serving_bundle.json
 python -m src.profit_cutoff                # review PROPOSED for the new model, then run src/serving.py
 python src/explain_shap.py --sample 2000
@@ -422,6 +428,16 @@ pytest tests/ -v
 - pytest
 
 ## Documentation
+
+[Project guide](PROJECT_GUIDE.md) explains each step of the project and what to learn from it.
+
+[Retrain report](RETRAIN.md) covers the current served model.
+
+[Experiment history and checkpoints](EXPERIMENTS.md) covers V1 through V9, including [macroeconomic stress testing](MACRO_V9.md), [portfolio risk optimization](PORTFOLIO_V8.md), [dynamic loss severity](LOSS_V7.md), [survival analysis](SURVIVAL_V6.md), [profit-based approval](PROFIT_V5.md) and [CatBoost and stacking](ENSEMBLE_V4.md).
+
+[Phase 1 charge-off and maturity results](MATURITY_RESULTS.md) compares the original served model with mature-cohort LightGBM fits.
+
+[Research review and proposed experiments](LITERATURE_REVIEW.md) covers loan outcome coverage, calibration, loss estimates and lending decisions.
 
 For the full project write-up, see:
 

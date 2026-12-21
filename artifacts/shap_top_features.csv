@@ -1,31 +1,31 @@
 feature,mean_abs_shap,rank,direction_note,business_interpretation
-grade_enc,0.08666840770739345,1,Higher values tend to increase predicted default risk.,Weaker LendingClub grades indicate higher borrower risk.
-sub_grade_enc,0.06884978257303002,2,Higher values tend to increase predicted default risk.,Weaker LendingClub sub-grades indicate higher borrower risk.
-int_rate_x_term,0.0358710548954879,3,Higher values tend to increase predicted default risk.,High interest rates combined with longer terms can indicate repayment uncertainty.
-open_rv_24m,0.027641845174369472,4,Higher values tend to increase predicted default risk.,open rv 24m is an important model signal; review its SHAP direction and distribution.
-int_rate,0.025711599865994292,5,Higher values tend to increase predicted default risk.,Higher interest rates usually indicate riskier borrowers and increase predicted default risk.
-fico_dti_score,0.021282467703848538,6,Higher values tend to reduce predicted default risk.,A stronger credit score relative to debt burden usually lowers default risk.
-loan_to_income,0.01724033669099237,7,Higher values tend to increase predicted default risk.,A larger loan relative to income can make repayment harder.
-max_bal_bc,0.017028234123076247,8,Higher values tend to reduce predicted default risk.,max bal bc is an important model signal; review its SHAP direction and distribution.
-acc_open_past_24mths,0.014925254385367688,9,Higher values tend to increase predicted default risk.,Many recently opened accounts can indicate fast credit growth and higher risk.
-term_60,0.014685711481085906,10,Higher values tend to increase predicted default risk.,Longer 60-month loans have a longer repayment horizon and usually increase uncertainty.
-avg_cur_bal,0.014398191436089992,11,Higher values tend to reduce predicted default risk.,avg cur bal is an important model signal; review its SHAP direction and distribution.
-total_bal_il,0.012146283483268844,12,Higher values tend to reduce predicted default risk.,total bal il is an important model signal; review its SHAP direction and distribution.
-home_ownership_enc,0.011544956665956296,13,Higher values tend to reduce predicted default risk.,Home ownership status can proxy borrower stability and housing obligations.
-mort_acc,0.01065595846546197,14,Higher values tend to reduce predicted default risk.,Mortgage account count is an important model signal; review its SHAP direction and distribution.
-fico_range_low,0.010054429458999568,15,Higher values tend to reduce predicted default risk.,Higher FICO scores indicate stronger credit quality and usually lower predicted default risk.
-installment_to_income,0.009382232560851819,16,Higher values tend to increase predicted default risk.,A higher monthly payment burden can increase default risk.
-state_default_rate,0.0074031075745115225,17,Higher values tend to increase predicted default risk.,Borrower geography can capture regional economic or portfolio risk patterns.
-all_util,0.00647016722912516,18,Higher values tend to increase predicted default risk.,all util is an important model signal; review its SHAP direction and distribution.
-tot_hi_cred_lim,0.006452023850676792,19,Higher values tend to reduce predicted default risk.,tot hi cred lim is an important model signal; review its SHAP direction and distribution.
-num_actv_rev_tl,0.0052141581964933684,20,Higher values tend to increase predicted default risk.,num actv rev tl is an important model signal; review its SHAP direction and distribution.
-dti,0.004573300790036927,21,Higher values tend to increase predicted default risk.,Higher debt-to-income ratios indicate more debt burden and usually raise default risk.
-tot_hi_cred_lim_log,0.004112885282528281,22,Higher values tend to reduce predicted default risk.,tot hi cred lim log is an important model signal; review its SHAP direction and distribution.
-emp_title_log_freq,0.004012379210009802,23,Higher values tend to increase predicted default risk.,Employment-title patterns can capture occupation stability in the historical portfolio.
-annual_inc,0.003639177569665726,24,Higher values tend to reduce predicted default risk.,Higher income can improve repayment capacity and reduce default risk.
-loan_amnt,0.003334284504701473,25,Higher values tend to increase predicted default risk.,loan amnt is an important model signal; review its SHAP direction and distribution.
-mths_since_rcnt_il,0.0026878277663616263,26,Higher values tend to reduce predicted default risk.,mths since rcnt il is an important model signal; review its SHAP direction and distribution.
-num_rev_tl_bal_gt_0,0.002586829208373117,27,Higher values tend to increase predicted default risk.,num rev tl bal gt 0 is an important model signal; review its SHAP direction and distribution.
-total_bc_limit,0.002286322661576755,28,Higher values tend to reduce predicted default risk.,Higher bankcard limits can indicate available liquidity and established credit access.
-annual_inc_log,0.0018933877510057386,29,Higher values tend to reduce predicted default risk.,Higher income can improve repayment capacity and reduce default risk.
-installment,0.0017742002488010116,30,Higher values tend to reduce predicted default risk.,installment is an important model signal; review its SHAP direction and distribution.
+sub_grade_enc,0.2123996648258936,1,Higher values tend to increase predicted default risk.,Weaker LendingClub sub-grades indicate higher borrower risk.
+acc_open_past_24mths,0.11713548975853279,2,Higher values tend to increase predicted default risk.,Many recently opened accounts can indicate fast credit growth and higher risk.
+int_rate_x_term,0.10667376923699941,3,Higher values tend to increase predicted default risk.,High interest rates combined with longer terms can indicate repayment uncertainty.
+fico_dti_score,0.08314728039767423,4,Higher values tend to reduce predicted default risk.,A stronger credit score relative to debt burden usually lowers default risk.
+grade_enc,0.07562532442014983,5,Higher values tend to increase predicted default risk.,Weaker LendingClub grades indicate higher borrower risk.
+state_default_rate,0.07257619820024196,6,Higher values tend to increase predicted default risk.,Borrower geography can capture regional economic or portfolio risk patterns.
+installment_to_income,0.06952635584203941,7,Higher values tend to increase predicted default risk.,A higher monthly payment burden can increase default risk.
+annual_inc,0.06908119395227276,8,Higher values tend to reduce predicted default risk.,Higher income can improve repayment capacity and reduce default risk.
+loan_to_income,0.06570425796245138,9,Higher values tend to increase predicted default risk.,A larger loan relative to income can make repayment harder.
+home_ownership_enc,0.0652202324946648,10,Higher values tend to reduce predicted default risk.,Home ownership status can proxy borrower stability and housing obligations.
+mo_sin_old_rev_tl_op,0.061083706875143855,11,Higher values tend to reduce predicted default risk.,mo sin old rev tl op is an important model signal; review its SHAP direction and distribution.
+percent_bc_gt_75,0.058430567052900104,12,Higher values tend to increase predicted default risk.,percent bc gt 75 is an important model signal; review its SHAP direction and distribution.
+fico_range_low,0.05737464632802818,13,Higher values tend to reduce predicted default risk.,Higher FICO scores indicate stronger credit quality and usually lower predicted default risk.
+mths_since_recent_bc,0.04956847988159126,14,Higher values tend to reduce predicted default risk.,mths since recent bc is an important model signal; review its SHAP direction and distribution.
+total_il_high_credit_limit,0.04499090421185136,15,Higher values tend to reduce predicted default risk.,Higher installment credit limits can reflect broader credit access and capacity.
+num_tl_op_past_12m,0.04476093656604982,16,Higher values tend to increase predicted default risk.,num tl op past 12m is an important model signal; review its SHAP direction and distribution.
+mo_sin_rcnt_rev_tl_op,0.04380967598680839,17,Higher values tend to increase predicted default risk.,More time since a recent revolving account was opened can indicate less recent credit expansion.
+int_rate,0.04262891186997506,18,Higher values tend to increase predicted default risk.,Higher interest rates usually indicate riskier borrowers and increase predicted default risk.
+total_bc_limit,0.04064031904686963,19,Higher values tend to reduce predicted default risk.,Higher bankcard limits can indicate available liquidity and established credit access.
+cr_history_months,0.03548015393568631,20,Higher values tend to increase predicted default risk.,Longer credit history can indicate more established borrower behavior.
+dti,0.03485841849515044,21,Higher values tend to increase predicted default risk.,Higher debt-to-income ratios indicate more debt burden and usually raise default risk.
+pct_tl_nvr_dlq,0.03450453425784059,22,Higher values tend to increase predicted default risk.,pct tl nvr dlq is an important model signal; review its SHAP direction and distribution.
+delinq_2yrs,0.034263712061516204,23,Higher values tend to increase predicted default risk.,delinq 2yrs is an important model signal; review its SHAP direction and distribution.
+emp_length,0.03329922309854253,24,Higher values tend to reduce predicted default risk.,emp length is an important model signal; review its SHAP direction and distribution.
+mths_since_recent_inq,0.032776179288004255,25,Higher values tend to reduce predicted default risk.,mths since recent inq is an important model signal; review its SHAP direction and distribution.
+avg_cur_bal,0.03125320156689566,26,Higher values tend to reduce predicted default risk.,avg cur bal is an important model signal; review its SHAP direction and distribution.
+term_60,0.031128318145908798,27,Higher values tend to increase predicted default risk.,Longer 60-month loans have a longer repayment horizon and usually increase uncertainty.
+revol_util,0.03077250286887149,28,Higher values tend to increase predicted default risk.,Higher revolving utilization can indicate credit stress.
+purpose_rate_enc,0.030654025932349175,29,Higher values tend to increase predicted default risk.,Some loan purposes historically default at higher rates than others.
+mo_sin_rcnt_tl,0.028915691026323593,30,Higher values tend to reduce predicted default risk.,mo sin rcnt tl is an important model signal; review its SHAP direction and distribution.
