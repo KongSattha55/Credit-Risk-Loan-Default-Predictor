@@ -254,7 +254,7 @@ Fields such as `open_rv_24m`, `il_util` and `inq_last_12m` were not collected be
 | Default rate among approved loans | 24.3% | 15.5% |
 | Clean checkout | 16 failed, 8 errors | 227 passed, 3 skipped |
 
-Still open: the 0.2409 threshold maximises F1 and flags almost half of loans. A lender would set it from profit (Phase 3). The 60% loss rate comes from charged-off loans, while the target also counts late loans, some of which may recover, so expected loss may now be somewhat high.
+The "After" column used one max-F1 threshold, since replaced by profit-based cutoffs (Phase 3). The 60% loss rate comes from charged-off loans, while the target also counts late loans, some of which may recover, so expected loss may now be somewhat high.
 
 - [x] Remove the README conflict markers
 - [x] Create one serving bundle; load threshold, metrics and run ID from it (5.1)
@@ -277,7 +277,7 @@ Still open: the 0.2409 threshold maximises F1 and flags almost half of loans. A 
 
 ### Phase 3: make it useful to a lender
 
-- [ ] Choose the threshold by profit, including interest income
+- [x] Choose the threshold by profit, including interest income: separate cutoffs for 36 and 60 months, see `PROFIT_CUTOFF.md`
 - [ ] Report a model without grade and interest rate (5.17)
 - [ ] Add fairness and stability checks (5.19)
 - [ ] Return reasons for each decision from `/predict`

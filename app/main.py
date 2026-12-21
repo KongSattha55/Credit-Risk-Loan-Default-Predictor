@@ -26,10 +26,12 @@ INTERIM_PATH  = PROJECT_ROOT / "data" / "interim"   / "loans_features.parquet"
 CLEANED_PATH  = PROJECT_ROOT / "data" / "processed"  / "loans_cleaned.parquet"
 
 from src.explain_utils import summarize_shap_local
-from src.business_risk import DEFAULT_LGD, assign_risk_band, calculate_expected_loss, threshold_business_table
+from src.business_risk import (
+    DEFAULT_LGD, assign_risk_band, calculate_expected_loss, portfolio_summary, threshold_business_table,
+)
 from src.inference_fe import ALWAYS_DROP as _ALWAYS_DROP_T, TARGET as _TARGET
 from src.leakage import feature_columns as leakage_free_feature_columns
-from src.serving import load_bundle, load_served_model, served_booster
+from src.serving import TERMS, cutoff_for, load_bundle, load_served_model, served_booster
 from src.splits import time_split_masks
 
 RANDOM_STATE = 42
@@ -65,27 +67,27 @@ def load_encoding_maps() -> dict:
 
 
 @st.cache_data(show_spinner="Loading data and computing predictions …")
-def load_test_predictions() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def load_test_predictions() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     """
     Reconstruct the 2017+ time-based test split used by training and return
-    (y_true, y_proba). Results are cached so the tab loads fast.
+    (y_true, y_proba, loan_amounts, terms). Results are cached so the tab loads fast.
     """
     if INTERIM_PATH.exists():
         df = pd.read_parquet(INTERIM_PATH)
     elif CLEANED_PATH.exists():
         df = pd.read_parquet(CLEANED_PATH)
     else:
-        return None, None, None
+        return None, None, None, None
 
     if "issue_d" not in df.columns:
-        return None, None, None
+        return None, None, None, None
 
     meta     = load_metadata()
     features = meta["feature_columns"]
     available_features = leakage_free_feature_columns(df.columns, extra_drop=["issue_d"])
     missing = [c for c in features if c not in available_features]
     if missing:
-        return None, None, None
+        return None, None, None, None
 
     _, _, test_mask = time_split_masks(df["issue_d"])
     X_test = df.loc[test_mask, features].copy()
@@ -95,7 +97,8 @@ def load_test_predictions() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     model   = load_calibrated_model()
     y_proba = model.predict_proba(X_test)[:, 1]
 
-    return y_test.values, y_proba, loan_amounts.values
+    terms = np.where(X_test["term_60"] == 1, 60, 36)
+    return y_test.values, y_proba, loan_amounts.values, terms
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -157,14 +160,16 @@ except RuntimeError as exc:
     st.stop()
 
 features  = meta["feature_columns"]
-saved_thr = meta["threshold"]
+cutoffs   = {term: cutoff_for(meta, term) for term in TERMS}
 
 with st.sidebar:
     st.header("Model Info")
     st.metric("Test ROC-AUC",       f"{meta['test_roc_auc']:.4f}")
     st.metric("Test Avg Precision", f"{meta['test_avg_precision']:.4f}")
     st.metric("Test F1",            f"{meta['test_f1']:.4f}")
-    st.metric("Saved Threshold",    f"{saved_thr:.4f}")
+    for _term, _cutoff in cutoffs.items():
+        st.metric(f"Cutoff, {_term}-month loans", f"{_cutoff:.1%}")
+    st.caption(f"Cutoffs: {meta['threshold_strategy']}")
     st.caption("PD model: calibrated sigmoid")
     st.caption(f"Data: {meta.get('data_source', '—')}")
     st.caption(f"Run ID: {meta['mlflow_run_id'][:8]}…")
@@ -322,7 +327,9 @@ with tab_predict:
             prob = predict_single(inputs, features)
 
         label = risk_label(prob)
-        pred  = int(prob >= saved_thr)
+        cutoff = cutoffs[term]
+        pred  = int(prob >= cutoff)
+        detail = f"{label} risk tier, PD {prob:.1%} vs cutoff {cutoff:.1%} for {term}-month loans"
 
         r1, r2, r3 = st.columns(3)
         with r1: st.metric("Default Probability", f"{prob:.1%}")
@@ -330,16 +337,16 @@ with tab_predict:
         with r3: st.metric("Risk Tier", label)
 
         if pred == 1:
-            st.error(f"**Above the cutoff** — {label} risk tier, PD {prob:.1%} vs cutoff {saved_thr:.1%}")
+            st.error(f"**Above the cutoff** — {detail}")
         elif label in ("High", "Very High"):
-            st.warning(f"**Just within the cutoff** — {label} risk tier, PD {prob:.1%} vs cutoff {saved_thr:.1%}")
+            st.warning(f"**Within the cutoff, but higher risk** — {detail}")
         else:
-            st.success(f"**Within the cutoff** — {label} risk tier, PD {prob:.1%} vs cutoff {saved_thr:.1%}")
+            st.success(f"**Within the cutoff** — {detail}")
 
         st.markdown("**Default Probability**")
         st.progress(min(prob, 1.0))
         st.caption(
-            f"Saved threshold: {saved_thr:.4f}  |  "
+            f"Cutoff for {term}-month loans: {cutoff:.4f}  |  "
             f"Decision: {'above' if pred else 'within'} the cutoff"
         )
 
@@ -413,27 +420,30 @@ with tab_threshold:
     st.subheader("Precision / Recall Threshold Explorer")
     st.markdown(
         "Adjust the decision threshold to balance **precision** (fewer false rejections) "
-        "against **recall** (fewer missed defaults). The current saved threshold is "
-        f"**{saved_thr:.4f}** (max-F1 strategy)."
+        "against **recall** (fewer missed defaults). These measures ignore interest income; "
+        "the cutoffs in use were chosen for profit, separately for each loan term."
     )
+    threshold_term = st.selectbox("Loan term", TERMS, format_func=lambda t: f"{t} months", key="threshold_term")
+    saved_thr = cutoffs[threshold_term]
 
     # ── Load test-set predictions ──────────────────────────────────────────
-    y_true, y_proba, _loan_amounts = load_test_predictions()
+    y_true, y_proba, _loan_amounts, terms_all = load_test_predictions()
 
     if y_true is None:
         st.warning("No data found to compute curves. Run src/data_cleaning.py first.")
         st.stop()
+    y_true, y_proba = y_true[terms_all == threshold_term], y_proba[terms_all == threshold_term]
 
     # ── Strategy buttons ───────────────────────────────────────────────────
     from src.threshold_refinement import ThresholdRefiner
 
     @st.cache_data
-    def get_refiner_sweep():
-        """Pre-compute the 500-point sweep once and cache."""
+    def get_refiner_sweep(loan_term):   # loan_term is the cache key
+        """Pre-compute the 500-point sweep once per loan term and cache."""
         ref = ThresholdRefiner(y_true, y_proba, n_thresholds=500)
         return ref.sweep, ref.roc_auc, ref.pr_auc, ref.ks_stat, ref.pr_curve, ref.roc_curve
 
-    sweep_df, roc_auc, pr_auc, ks_stat, pr_curve_data, roc_curve_data = get_refiner_sweep()
+    sweep_df, roc_auc, pr_auc, ks_stat, pr_curve_data, roc_curve_data = get_refiner_sweep(threshold_term)
     pr_prec, pr_rec, _ = pr_curve_data
     roc_fpr, roc_tpr, _ = roc_curve_data
 
@@ -445,7 +455,7 @@ with tab_threshold:
             "Strategy",
             options=["max_f1", "max_precision", "max_recall", "youden", "cost_sensitive", "max_ks"],
             format_func=lambda x: {
-                "max_f1":          "Max F1 (default)",
+                "max_f1":          "Max F1",
                 "max_precision":   "Max Precision  (↓ false rejections)",
                 "max_recall":      "Max Recall  (↓ missed defaults)",
                 "youden":          "Youden's J  (ROC-optimal)",
@@ -522,7 +532,7 @@ with tab_threshold:
     mc3.metric("F1",           f"{m['f1']:.4f}",           _delta(m['f1'],           saved_m['f1']))
     mc4.metric("Specificity",  f"{m['specificity']:.4f}",  _delta(m['specificity'],  saved_m['specificity']))
 
-    st.caption(f"Delta vs saved threshold ({saved_thr:.4f})")
+    st.caption(f"Delta vs the cutoff in use ({saved_thr:.4f})")
 
     # ── Confusion matrix ───────────────────────────────────────────────────
     st.markdown("#### Confusion Matrix")
@@ -562,7 +572,7 @@ with tab_threshold:
     # Saved threshold
     fig_sweep.add_vline(
         x=saved_thr, line_dash="dash", line_color="grey",
-        annotation_text=f"Saved ({saved_thr:.3f})", annotation_position="top left",
+        annotation_text=f"In use ({saved_thr:.3f})", annotation_position="top left",
     )
     # Manual threshold
     fig_sweep.add_vline(
@@ -704,24 +714,26 @@ with tab_business:
         "loan amount as exposure at default, and the selected loss-given-default assumption."
     )
 
-    y_true_b, y_proba_b, loan_amounts_b = load_test_predictions()
+    y_true_b, y_proba_b, loan_amounts_b, terms_b = load_test_predictions()
 
     if y_true_b is None:
         st.warning("No data found to compute business analytics. Run src/data_cleaning.py first.")
         st.stop()
 
-    bc1, bc2 = st.columns([2, 1])
-    with bc1:
-        business_threshold = st.slider(
-            "Approval threshold",
-            min_value=0.01,
-            max_value=0.99,
-            value=float(saved_thr),
-            step=0.005,
-            format="%.3f",
-            help="Approve loans with calibrated PD below this threshold.",
-        )
-    with bc2:
+    business_cutoffs = {}
+    *cutoff_cols, lgd_col = st.columns(len(TERMS) + 1)
+    for loan_term, col in zip(TERMS, cutoff_cols):
+        with col:
+            business_cutoffs[loan_term] = st.slider(
+                f"Cutoff, {loan_term}-month loans",
+                min_value=0.01,
+                max_value=0.99,
+                value=float(cutoffs[loan_term]),
+                step=0.0001,
+                format="%.4f",
+                help="Approve loans with calibrated PD below this cutoff.",
+            )
+    with lgd_col:
         lgd = st.number_input(
             "Loss Given Default",
             min_value=0.0,
@@ -731,19 +743,11 @@ with tab_business:
             format="%.2f",
         )
 
-    business_table = threshold_business_table(
-        y_true_b,
-        y_proba_b,
-        loan_amounts_b,
-        lgd=lgd,
-        thresholds=np.array([business_threshold]),
-    )
-    selected = business_table.iloc[0]
-    approved = y_proba_b < business_threshold
-    rejected = ~approved
     expected_loss = calculate_expected_loss(y_proba_b, lgd=lgd, ead=loan_amounts_b)
+    approved = y_proba_b < np.where(terms_b == 60, business_cutoffs[60], business_cutoffs[36])
+    selected = portfolio_summary(y_true_b, approved, expected_loss)
 
-    st.markdown(f"#### Portfolio View at threshold **{business_threshold:.3f}**")
+    st.markdown("#### Portfolio View at these cutoffs")
     br1, br2, br3, br4, br5 = st.columns(5)
     br1.metric("Approval Rate", f"{selected['approval_rate']:.1%}")
     br2.metric("Rejected Rate", f"{selected['rejection_rate']:.1%}")
@@ -758,7 +762,9 @@ with tab_business:
 
     st.caption(
         "Expected Loss = calibrated PD x LGD x loan amount. "
-        "Rejected expected loss is risk avoided or routed to review under the selected threshold."
+        "Rejected expected loss is risk avoided or routed to review under the selected cutoffs. "
+        "Interest income is not included here, so a lower expected loss does not mean a higher profit. "
+        "See PROFIT_CUTOFF.md for profit by cutoff."
     )
 
     risk_bands = assign_risk_band(y_proba_b)
@@ -798,11 +804,13 @@ with tab_business:
     st.plotly_chart(band_fig, use_container_width=True)
 
     st.markdown("#### Threshold Business Table")
+    table_term = st.selectbox("Loan term", TERMS, format_func=lambda t: f"{t} months", key="table_term")
+    in_term = terms_b == table_term
     scenario_thresholds = np.round(np.arange(0.05, 0.501, 0.025), 3)
     scenario_table = threshold_business_table(
-        y_true_b,
-        y_proba_b,
-        loan_amounts_b,
+        y_true_b[in_term],
+        y_proba_b[in_term],
+        loan_amounts_b[in_term],
         lgd=lgd,
         thresholds=scenario_thresholds,
     )
@@ -863,8 +871,12 @@ with tab_batch:
             st.warning(f"Capping to first {n_cap:,} rows for this demo.")
             df_in = df_in.head(n_cap)
 
-        if st.button("Score all rows", type="primary"):
+        batch_terms = pd.to_numeric(df_in["term"], errors="coerce") if "term" in df_in else pd.Series(dtype=float)
+        if batch_terms.empty or not batch_terms.isin(TERMS).all():
+            st.error("Every row needs a `term` of 36 or 60, because the cutoff depends on it.")
+        elif st.button("Score all rows", type="primary"):
             with st.spinner(f"Scoring {len(df_in):,} rows …"):
+                df_in["term"] = batch_terms.astype(int)
                 maps = load_encoding_maps()
                 engineered = [
                     {col: apply_feature_engineering(row, maps).get(col, 0.0)
@@ -876,12 +888,13 @@ with tab_batch:
 
                 out = df_in.copy()
                 out["default_probability"] = probs
-                out["prediction"]          = (probs >= saved_thr).astype(int)
+                out["cutoff"]              = out["term"].map(cutoffs)
+                out["prediction"]          = (probs >= out["cutoff"]).astype(int)
                 out["risk_tier"]           = [risk_label(p) for p in probs]
 
             st.markdown("#### Results")
             b1, b2, b3 = st.columns(3)
-            b1.metric("Flagged as default", f"{int(out['prediction'].sum()):,}")
+            b1.metric("At or above the cutoff", f"{int(out['prediction'].sum()):,}")
             b2.metric("Mean probability", f"{probs.mean():.3f}")
             b3.metric("High / Very High tier", f"{int((out['risk_tier'].isin(['High','Very High'])).sum()):,}")
 

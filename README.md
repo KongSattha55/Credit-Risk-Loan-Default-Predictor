@@ -16,7 +16,7 @@ Binary classification project for predicting LendingClub loan default risk at or
 | Business analytics | Expected loss, approval/rejection trade-offs, risk-band distribution |
 | Model comparison | Six-model comparison on the same time-based split |
 | Tracking | MLflow local runs and artifacts |
-| Tests | 230 passing with local data; 227 passing and 3 skipped on a clean clone |
+| Tests | See the CI run for the current count; 3 are skipped without local data |
 
 Served model (calibrated LightGBM), from `models/serving_bundle.json`:
 
@@ -25,13 +25,13 @@ Served model (calibrated LightGBM), from `models/serving_bundle.json`:
 | ROC-AUC | 0.720284 | 0.701052 |
 | Average precision / PR-AUC | 0.444823 | 0.435000 |
 | Brier score | 0.163870 | 0.175399 |
-| F1 at threshold | 0.486508 | 0.491024 |
-| Recall at threshold | 0.703261 | 0.693874 |
-| Share of loans flagged | 46.3% | 48.0% |
+| F1 at the cutoffs | 0.471636 | 0.465228 |
+| Recall at the cutoffs | 0.615278 | 0.573987 |
+| Share of loans flagged | 39.4% | 38.5% |
 
-- Decision threshold: PD >= 0.2409, chosen for maximum F1 on this model's validation probabilities
+- Cutoffs: refer 36-month loans at PD >= 0.2409 and 60-month loans at PD >= 0.40. Chosen for profit, assuming a 5% funding cost, not for F1 or recall. See [PROFIT_CUTOFF.md](PROFIT_CUTOFF.md)
 - Model: `models/lightgbm_calibrated_sigmoid.pkl`
-- Threshold, metrics, features and encoding maps: `models/serving_bundle.json`
+- Cutoffs, metrics, features and encoding maps: `models/serving_bundle.json`
 - Features: 98 leakage-free model features
 - Split strategy: `time_based_issue_d`
 
@@ -125,6 +125,7 @@ Important source files:
 | `src/tune_lightgbm.py` | Optuna LightGBM tuning |
 | `src/calibrate.py` | Probability calibration workflow |
 | `src/serving.py` | Builds and loads the serving bundle used by the API, dashboard and SHAP |
+| `src/profit_cutoff.py` | Chooses the cutoff for each loan term by realised profit |
 | `src/estimate_lgd.py` | Estimates loss given default from charged-off loans |
 | `src/business_risk.py` | Expected loss, risk bands, and threshold business analytics |
 | `src/model_comparison.py` | Six-model comparison workflow and summary artifacts |
@@ -227,7 +228,7 @@ http://localhost:8000/docs
 The API currently loads:
 
 - `models/lightgbm_calibrated_sigmoid.pkl` for calibrated default probabilities
-- `models/serving_bundle.json` for that model's threshold, metrics, features and encoding maps
+- `models/serving_bundle.json` for that model's cutoffs, metrics, features and encoding maps
 
 Both are committed. Loading fails if they do not belong together; `python src/serving.py` rebuilds the bundle. Unknown categories, impossible FICO scores and mismatched grade/sub-grade pairs return a 422.
 
@@ -399,6 +400,7 @@ python src/data_cleaning.py
 python src/feature_engineering.py
 python src/tune_lightgbm.py --n-trials 50
 python src/calibrate.py                    # also rebuilds models/serving_bundle.json
+python -m src.profit_cutoff                # review PROPOSED for the new model, then run src/serving.py
 python src/explain_shap.py --sample 2000
 
 uvicorn api.main:app --reload

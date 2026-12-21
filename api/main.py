@@ -30,7 +30,7 @@ PROJECT_ROOT  = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))  # allow `from src.xxx import`
 
 from src.inference_fe import apply_feature_engineering, risk_label
-from src.serving import MODEL_PATH, load_bundle, load_served_model
+from src.serving import MODEL_PATH, cutoff_for, load_bundle, load_served_model
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -179,8 +179,8 @@ class LoanApplication(BaseModel):
 
 class PredictionResponse(BaseModel):
     default_probability: float = Field(..., description="Predicted probability of default (0–1)")
-    prediction:          int   = Field(..., description="1 = default, 0 = fully paid")
-    threshold:           float = Field(..., description="Decision threshold used")
+    prediction:          int   = Field(..., description="1 = at or above the cutoff (refer), 0 = within it")
+    threshold:           float = Field(..., description="Cutoff for this loan's term")
     risk_label:          str   = Field(..., description="Low / Medium / High / Very High")
     model_version:       str   = Field(..., description="MLflow run ID of the serving model")
 
@@ -203,7 +203,7 @@ def _build_model_input(application: LoanApplication, feature_columns: list[str])
 app = FastAPI(
     title="Loan Default Predictor",
     description="Predicts the probability that a LendingClub loan will default.",
-    version="2.1.0",
+    version="2.2.0",
 )
 
 
@@ -248,7 +248,7 @@ def predict(application: LoanApplication):
         raise HTTPException(status_code=503, detail=str(exc))
 
     features = meta["feature_columns"]
-    thresh   = meta["threshold"]
+    thresh   = cutoff_for(meta, application.term)
 
     try:
         df   = _build_model_input(application, features)
@@ -278,7 +278,7 @@ def model_info():
         "probability_model": meta.get("probability_model"),
         "model_path":    str(MODEL_PATH.relative_to(PROJECT_ROOT)),
         "mlflow_run_id": meta.get("mlflow_run_id"),
-        "threshold":     meta.get("threshold"),
+        "thresholds":    meta.get("thresholds"),
         "threshold_strategy": meta.get("threshold_strategy"),
         "n_features":    len(meta.get("feature_columns", [])),
         "metrics": {

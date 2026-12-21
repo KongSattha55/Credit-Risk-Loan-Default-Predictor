@@ -70,26 +70,23 @@ def threshold_business_table(
         raise ValueError("lgd must be between 0 and 1")
 
     expected_loss = calculate_expected_loss(proba, lgd=lgd, ead=ead)
-    total_defaults = max(int(y.sum()), 1)
-    rows = []
+    return pd.DataFrame([
+        {"threshold": float(threshold), **portfolio_summary(y, proba < threshold, expected_loss)}
+        for threshold in threshold_values
+    ])
 
-    for threshold in threshold_values:
-        approved = proba < threshold
-        rejected = ~approved
-        n_approved = int(approved.sum())
-        n_rejected = int(rejected.sum())
 
-        rows.append(
-            {
-                "threshold": float(threshold),
-                "approval_rate": float(n_approved / len(y)),
-                "rejection_rate": float(n_rejected / len(y)),
-                "default_rate_approved": float(y[approved].mean()) if n_approved else 0.0,
-                "defaults_caught_rate": float(y[rejected].sum() / total_defaults),
-                "expected_loss_approved": float(expected_loss[approved].sum()),
-                "expected_loss_rejected": float(expected_loss[rejected].sum()),
-                "total_expected_loss": float(expected_loss.sum()),
-            }
-        )
-
-    return pd.DataFrame(rows)
+def portfolio_summary(y_true, approved, expected_loss) -> dict:
+    """Approval, default and expected-loss figures for a set of approved loans."""
+    y = np.asarray(y_true, dtype=int)
+    approved = np.asarray(approved, dtype=bool)
+    rejected = ~approved
+    return {
+        "approval_rate": float(approved.mean()),
+        "rejection_rate": float(rejected.mean()),
+        "default_rate_approved": float(y[approved].mean()) if approved.any() else 0.0,
+        "defaults_caught_rate": float(y[rejected].sum() / max(int(y.sum()), 1)),
+        "expected_loss_approved": float(expected_loss[approved].sum()),
+        "expected_loss_rejected": float(expected_loss[rejected].sum()),
+        "total_expected_loss": float(expected_loss.sum()),
+    }

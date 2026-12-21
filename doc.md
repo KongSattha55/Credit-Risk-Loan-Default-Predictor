@@ -32,7 +32,7 @@ It includes a full workflow: raw data cleaning, feature engineering, leakage pre
 | Tuned val ROC-AUC | 0.7203 · PR-AUC 0.4448 |
 | Tuned test ROC-AUC (raw) | 0.7011 · PR-AUC 0.4350 · F1 0.4908 · Brier 0.1826 |
 | **Production model** ✅ | `src/calibrate.py` → `models/lightgbm_calibrated_sigmoid.pkl` + `models/serving_bundle.json` |
-| Production threshold | PD ≥ 0.2409 (max F1 on calibrated validation PDs) |
+| Production cutoffs | 36 months: PD ≥ 0.2409; 60 months: PD ≥ 0.40 (by profit, 5% funding cost, see `PROFIT_CUTOFF.md`) |
 | Calibrated test (sigmoid) | ROC-AUC 0.7011 · PR-AUC 0.4350 · Brier **0.1754** · LogLoss 0.5269 |
 | Test suite | **230 tests passing** with local data; 227 passed, 3 skipped on a clean clone |
 
@@ -93,6 +93,7 @@ Active or ambiguous statuses are removed because they do not have a final known 
 | `src/threshold_refinement.py` | Threshold analysis strategies and reports |
 | `src/calibrate.py` | Probability calibration pipeline — compares raw, sigmoid, and isotonic models |
 | `src/calibration_classes.py` | Picklable sklearn-compatible wrappers: `LGBMBoosterWrapper`, `PreFitCalibratedClassifier` |
+| `src/profit_cutoff.py` | Chooses the cutoff for each loan term by realised profit |
 | `src/business_risk.py` | Expected loss, risk-band assignment, and threshold business analytics |
 | `src/model_comparison.py` | Six-model comparison workflow using the time-based split |
 | `src/explain_shap.py` | SHAP global and local explainability outputs |
@@ -1047,6 +1048,8 @@ The API returns:
 }
 ```
 
+`threshold` is the cutoff for the loan's term: 0.2409 for 36 months and 0.40 for 60. `prediction` is 1 when the probability is at or above it. A 60-month loan can therefore be within the cutoff and still carry a High or Very High `risk_label`. `/model-info` lists both under `thresholds`.
+
 `default_probability` is calibrated with sigmoid/Platt scaling via `models/lightgbm_calibrated_sigmoid.pkl`.
 
 ### Run Locally
@@ -1076,7 +1079,7 @@ The dashboard provides a user-facing interface for:
 
 | Component | Purpose |
 |------------------------------------|------------------------------------|
-| Sidebar | Shows model metrics, threshold, data source, and run ID |
+| Sidebar | Shows model metrics, the cutoff for each loan term, data source, and run ID |
 | Predict tab | Single-loan form, presets, calibrated probability output, risk label, factors increasing/reducing risk, and local explanation bar chart |
 | Threshold Analysis tab | Precision/recall threshold explorer and confusion matrix using calibrated PDs |
 | Business Risk Analytics tab | Approval rate, rejection rate, default rate among approved loans, defaults caught, expected loss, and risk-band distribution |
@@ -1100,10 +1103,11 @@ The test suite is in `tests/`.
 | `tests/test_splits.py` | 2 | Fixed `issue_d` split boundaries and feature split behavior |
 | `tests/test_explainability.py` | 6 | SHAP feature alignment, leakage-free SHAP outputs, artifact checks |
 | `tests/test_threshold_refinement.py` | 24 | Threshold sweep, max-F1, precision/recall constraints, cost-sensitive thresholding |
-| `tests/test_api.py` | 34 | FastAPI health/model-info/predict behavior, calibrated model loading, no-leakage serving metadata |
+| `tests/test_api.py` | 38 | FastAPI health/model-info/predict behavior, calibrated model loading, no-leakage serving metadata |
 | `tests/test_calibration.py` | 40 | Artifact existence, model loading, predict_proba output, calibration metrics, leakage audit |
 | `tests/test_business_risk.py` | 8 | Expected loss, risk bands, threshold business table, monotonic approval behavior |
-| `tests/test_serving.py` | 8 | Serving bundle matches the model, threshold and metrics; LGD calculation |
+| `tests/test_serving.py` | 10 | Serving bundle matches the model, cutoffs and metrics; LGD calculation |
+| `tests/test_profit_cutoff.py` | 9 | Profit per loan and the cutoffs derived from it |
 | `tests/test_model_comparison.py` | 5 | Model comparison artifacts, required columns, leakage-free features, metric ranges |
 
 **Current result from the latest run:**
