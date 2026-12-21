@@ -27,20 +27,37 @@ def test_bundle_metrics_match_calibration_results():
     assert bundle["test_brier"] == pytest.approx(sigmoid["brier"], abs=1e-5)
 
 
-def test_threshold_is_not_from_an_uncalibrated_model():
-    """Regression: 0.4877 from another model flagged 7% of loans, recall 14%."""
+def test_served_cutoffs_were_chosen_for_this_model():
+    """Regression: a cutoff from another model once flagged only 7% of loans."""
     bundle = serving.load_bundle()
+    report = json.loads(serving.PROFIT_PATH.read_text())
 
-    assert bundle["val_recall"] > 0.5
-    # A "Very High" risk loan (PD >= 0.35) can never fall within the cutoff.
-    assert bundle["threshold"] <= 0.35
+    assert report["model_sha256"] == bundle["model_sha256"]
+    assert bundle["thresholds"] == report["proposed_cutoffs"]
+    assert set(bundle["thresholds"]) == {"36", "60"}
+    assert "profit" in bundle["threshold_strategy"]
 
 
-def test_api_serves_the_bundle_threshold_and_run_id():
+def test_cutoffs_of_another_model_are_not_reused(tmp_path):
+    path = tmp_path / "profit.json"
+    path.write_text(json.dumps({"model_sha256": "old", "proposed_cutoffs": {"36": 0.2, "60": 0.4},
+                                "base_funding_cost": 0.05}))
+
+    assert serving.choose_thresholds("new", 0.3, path)[0] == {"36": 0.3, "60": 0.3}
+    assert serving.choose_thresholds("old", 0.3, path)[0] == {"36": 0.2, "60": 0.4}
+    assert serving.choose_thresholds("old", 0.3, tmp_path / "none.json")[0] == {"36": 0.3, "60": 0.3}
+
+
+def test_unknown_term_has_no_cutoff():
+    with pytest.raises(KeyError):
+        serving.cutoff_for(serving.load_bundle(), 48)
+
+
+def test_api_serves_the_bundle_cutoffs_and_run_id():
     from api.main import load_metadata
 
     bundle = serving.load_bundle()
-    assert load_metadata()["threshold"] == bundle["threshold"]
+    assert load_metadata()["thresholds"] == bundle["thresholds"]
     assert load_metadata()["mlflow_run_id"] == bundle["mlflow_run_id"]
 
 

@@ -8,6 +8,8 @@ Run: pytest tests/test_api.py -v
 import pytest
 import json
 import pickle
+
+import numpy as np
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -90,6 +92,7 @@ class TestModelInfo:
     def test_model_info_has_n_features(self, client):
         data = client.get("/model-info").json()
         assert data["n_features"] > 0
+        assert set(data["thresholds"]) == {"36", "60"}
 
     def test_model_info_reports_calibrated_sigmoid(self, client):
         data = client.get("/model-info").json()
@@ -156,6 +159,21 @@ class TestPredict:
         pred   = data["prediction"]
         expected_pred = 1 if prob >= thresh else 0
         assert pred == expected_pred
+
+    @pytest.mark.parametrize(("pd_value", "term", "expected"), [
+        (0.30, 36, 1), (0.30, 60, 0), (0.45, 60, 1), (0.10, 36, 0),
+    ])
+    def test_cutoff_depends_on_the_loan_term(self, client, monkeypatch, pd_value, term, expected):
+        import api.main as api_main
+
+        class FixedModel:
+            def predict_proba(self, X):
+                return np.array([[1 - pd_value, pd_value]])
+
+        monkeypatch.setattr(api_main, "load_model", lambda: FixedModel())
+        data = client.post("/predict", json={**VALID_PAYLOAD, "term": term}).json()
+        assert data["threshold"] == api_main.load_metadata()["thresholds"][str(term)]
+        assert data["prediction"] == expected
 
     def test_predict_risk_label_valid(self, client):
         data = client.post("/predict", json=VALID_PAYLOAD).json()

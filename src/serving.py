@@ -7,6 +7,10 @@ metrics, run ID and encoding maps. The API, the dashboard and the SHAP script
 all load from here, so a threshold or metric from another model cannot be
 combined with this model's probabilities.
 
+Cutoffs depend on the loan term and come from the profit analysis
+(src/profit_cutoff.py). They only apply to the model they were chosen for; after
+a retrain, the max-F1 threshold is used for both terms until new ones are set.
+
 The bundle records the SHA-256 of the model file. If the model is replaced
 without rebuilding the bundle, loading fails instead of serving a mismatch.
 
@@ -33,6 +37,8 @@ from src.leakage import TARGET, leakage_columns_present  # noqa: E402
 
 MODEL_PATH = PROJECT_ROOT / "models" / "lightgbm_calibrated_sigmoid.pkl"
 BUNDLE_PATH = PROJECT_ROOT / "models" / "serving_bundle.json"
+PROFIT_PATH = PROJECT_ROOT / "artifacts" / "profit_cutoff.json"
+TERMS = (36, 60)
 
 # Inputs used only when building the bundle.
 TUNING_META_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "tuning_metadata.json"
@@ -77,6 +83,24 @@ def served_booster(model):
     return model.estimator.booster_
 
 
+def cutoff_for(bundle: dict, term: int) -> float:
+    """Cutoff for a loan term. A loan is referred when its PD is at or above it."""
+    return bundle["thresholds"][str(int(term))]
+
+
+def choose_thresholds(model_sha256: str, f1_threshold: float, profit_path: Path | None = None) -> tuple[dict, str]:
+    """Profit cutoffs if they were chosen for this model, otherwise max F1."""
+    profit_path = profit_path or PROFIT_PATH
+    if profit_path.exists():
+        report = json.loads(profit_path.read_text())
+        proposed = report.get("proposed_cutoffs")
+        if proposed and report["model_sha256"] == model_sha256:
+            cost = report["base_funding_cost"]
+            return {str(t): proposed[str(t)] for t in TERMS}, f"profit by loan term at {cost:.0%} funding cost"
+    print("No profit cutoffs for this model: using max F1 for both terms. See src/profit_cutoff.py.")
+    return {str(t): f1_threshold for t in TERMS}, "max F1 on calibrated validation probabilities"
+
+
 def max_f1_threshold(y_true, y_proba) -> float:
     """Threshold with the highest F1, for the rule `proba >= threshold`."""
     from sklearn.metrics import precision_recall_curve
@@ -112,16 +136,19 @@ def build_bundle() -> dict:
     df = pd.read_parquet(FEATURES_PATH, columns=[*features, TARGET, "issue_d"])
     _, val_mask, test_mask = time_split_masks(df["issue_d"])
     scored = {
-        name: (df.loc[mask, TARGET].to_numpy(), model.predict_proba(df.loc[mask, features])[:, 1])
+        name: (df.loc[mask, TARGET].to_numpy(), model.predict_proba(df.loc[mask, features])[:, 1],
+               np.where(df.loc[mask, "term_60"] == 1, 60, 36))
         for name, mask in (("val", val_mask), ("test", test_mask))
     }
 
     # Chosen on this model's own calibrated probabilities, never on test data.
-    threshold = round(max_f1_threshold(*scored["val"]), 4)
+    f1_threshold = round(max_f1_threshold(*scored["val"][:2]), 4)
+    model_sha256 = file_sha256(MODEL_PATH)
+    thresholds, strategy = choose_thresholds(model_sha256, f1_threshold)
 
     metrics = {}
-    for name, (y, proba) in scored.items():
-        flagged = proba >= threshold
+    for name, (y, proba, term) in scored.items():
+        flagged = proba >= np.where(term == 60, thresholds["60"], thresholds["36"])
         metrics.update({
             f"{name}_roc_auc": roc_auc_score(y, proba),
             f"{name}_avg_precision": average_precision_score(y, proba),
@@ -135,14 +162,15 @@ def build_bundle() -> dict:
 
     return {
         "model_file": MODEL_PATH.name,
-        "model_sha256": file_sha256(MODEL_PATH),
+        "model_sha256": model_sha256,
         "model_type": tuning["model_type"],
         "probability_model": "calibrated_sigmoid",
         "mlflow_run_id": tuning["mlflow_run_id"],
         "split_strategy": SPLIT_STRATEGY,
         "data_source": tuning.get("data_source"),
-        "threshold": threshold,
-        "threshold_strategy": "max F1 on calibrated validation probabilities",
+        "thresholds": thresholds,
+        "threshold_strategy": strategy,
+        "f1_threshold": f1_threshold,
         **{key: round(float(value), 6) for key, value in metrics.items()},
         "feature_columns": features,
         "encoding_maps": json.loads(MAPS_PATH.read_text()),
