@@ -44,6 +44,8 @@ TERMS = (36, 60)
 TUNING_META_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "tuning_metadata.json"
 MAPS_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "encoding_maps.json"
 FEATURES_PATH = PROJECT_ROOT / "data" / "interim" / "loans_features.parquet"
+BACKTEST_PATH = PROJECT_ROOT / "artifacts" / "retrain_backtest.json"
+BACKTEST_RECIPE = "shallow, AUC stop"
 
 REBUILD_HINT = "Run `python src/serving.py` to rebuild it."
 
@@ -112,8 +114,21 @@ def max_f1_threshold(y_true, y_proba) -> float:
     return float(thresholds[int(np.argmax(f1))])
 
 
+def backtest_scores(path: Path | None = None) -> list[dict]:
+    """The served recipe refitted on earlier loans and tested on finished ones."""
+    folds = json.loads((path or BACKTEST_PATH).read_text())
+    keys = ("n", "observed", "predicted", "auc", "ap", "brier")
+    return [{"term": f["term"], "year": f["year"],
+             **{k: round(f["scores"][BACKTEST_RECIPE][k], 6) for k in keys}} for f in folds]
+
+
 def build_bundle() -> dict:
-    """Score the served model on validation and test data and describe it."""
+    """Describe the served model.
+
+    `val_*` covers the calibration loans, which also set the tree count, so it is
+    optimistic. `test_*` covers 2017+ loans that had already resolved, a group with
+    far more defaults than a normal book. `backtest` is the fairest estimate.
+    """
     import pandas as pd
     from sklearn.metrics import (
         average_precision_score,
@@ -125,7 +140,7 @@ def build_bundle() -> dict:
         roc_auc_score,
     )
 
-    from src.splits import SPLIT_STRATEGY, time_split_masks
+    from src.splits import FINISHED_SPLIT, finished_split_masks
 
     tuning = json.loads(TUNING_META_PATH.read_text())
     features = tuning["feature_columns"]
@@ -134,7 +149,7 @@ def build_bundle() -> dict:
         raise ValueError("tuning_metadata.json does not match the served model's features.")
 
     df = pd.read_parquet(FEATURES_PATH, columns=[*features, TARGET, "issue_d"])
-    _, val_mask, test_mask = time_split_masks(df["issue_d"])
+    _, val_mask, test_mask = finished_split_masks(df["issue_d"], df["term_60"].map({0: 36, 1: 60}))
     scored = {
         name: (df.loc[mask, TARGET].to_numpy(), model.predict_proba(df.loc[mask, features])[:, 1],
                np.where(df.loc[mask, "term_60"] == 1, 60, 36))
@@ -166,12 +181,13 @@ def build_bundle() -> dict:
         "model_type": tuning["model_type"],
         "probability_model": "calibrated_sigmoid",
         "mlflow_run_id": tuning["mlflow_run_id"],
-        "split_strategy": SPLIT_STRATEGY,
+        "split_strategy": FINISHED_SPLIT,
         "data_source": tuning.get("data_source"),
         "thresholds": thresholds,
         "threshold_strategy": strategy,
         "f1_threshold": f1_threshold,
         **{key: round(float(value), 6) for key, value in metrics.items()},
+        "backtest": backtest_scores(),
         "feature_columns": features,
         "encoding_maps": json.loads(MAPS_PATH.read_text()),
     }

@@ -1,6 +1,6 @@
 {
-  "model_sha256": "6126eac1b16e1db13f3a28ef72c8b421a1d92cc5720f4b39cf3bb303c0d2cab8",
-  "current_threshold": 0.2409,
+  "model_sha256": "c5b6ddd997280fa01894e85892178497401ccb6b1f4f00cf1dc5d8829b1e9d00",
+  "current_threshold": 0.1826,
   "servicing_fee": 0.01,
   "unfinished_repaid": {
     "current": 0.9,
@@ -12,28 +12,28 @@
   ],
   "base_funding_cost": 0.05,
   "proposed_cutoffs": {
-    "36": 0.2409,
-    "60": 0.4
+    "36": 0.19,
+    "60": 0.33
   },
   "results": [
     {
       "funding_cost": 0.03,
       "36": {
         "chosen": {
-          "cutoff": 0.32,
-          "low": 0.24,
-          "high": 1.0,
-          "profit": 210581474.19574124
+          "cutoff": 0.26,
+          "low": 0.21,
+          "high": 0.37,
+          "profit": 226932381.49544907
         },
         "by_year": {
           "2012": {
             "loans": 43470,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.43,
-              "low": 0.33,
+              "cutoff": 0.35,
+              "low": 0.26,
               "high": 1.0,
-              "profit": 25038350.33748145
+              "profit": 26030539.080736894
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -41,29 +41,29 @@
               "profit_pct_of_lent": 4.93
             },
             "current": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 20.25,
-              "profit_pct_of_lent": 4.74
+              "approval_rate": 0.704370830457787,
+              "profit_musd": 19.95,
+              "profit_pct_of_lent": 5.65
             },
             "chosen": {
-              "approval_rate": 0.9676788589832068,
-              "profit_musd": 23.64,
-              "profit_pct_of_lent": 4.91
+              "approval_rate": 0.8787669657234874,
+              "profit_musd": 24.75,
+              "profit_pct_of_lent": 5.62
             },
             "proposed": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 20.25,
-              "profit_pct_of_lent": 4.74
+              "approval_rate": 0.7269151138716357,
+              "profit_musd": 20.54,
+              "profit_pct_of_lent": 5.65
             }
           },
           "2013": {
             "loans": 100422,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.46,
-              "low": 0.31,
+              "cutoff": 0.38,
+              "low": 0.25,
               "high": 1.0,
-              "profit": 73917308.74528505
+              "profit": 75452472.01882848
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -71,29 +71,29 @@
               "profit_pct_of_lent": 5.81
             },
             "current": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 64.47,
-              "profit_pct_of_lent": 5.95
+              "approval_rate": 0.7315628049630559,
+              "profit_musd": 62.5,
+              "profit_pct_of_lent": 6.52
             },
             "chosen": {
-              "approval_rate": 0.9511959530780107,
-              "profit_musd": 71.38,
-              "profit_pct_of_lent": 5.93
+              "approval_rate": 0.8872358646511721,
+              "profit_musd": 72.71,
+              "profit_pct_of_lent": 6.4
             },
             "proposed": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 64.47,
-              "profit_pct_of_lent": 5.95
+              "approval_rate": 0.7513592639063154,
+              "profit_musd": 64.03,
+              "profit_pct_of_lent": 6.52
             }
           },
           "2014": {
             "loans": 162570,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.39,
-              "low": 0.27,
-              "high": 1.0,
-              "profit": 77992726.19204167
+              "cutoff": 0.29,
+              "low": 0.21,
+              "high": 0.41,
+              "profit": 84435858.06011051
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -101,29 +101,29 @@
               "profit_pct_of_lent": 3.78
             },
             "current": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 71.94,
-              "profit_pct_of_lent": 4.21
+              "approval_rate": 0.7017161837977487,
+              "profit_musd": 75.34,
+              "profit_pct_of_lent": 5.09
             },
             "chosen": {
-              "approval_rate": 0.9434151442455557,
-              "profit_musd": 77.48,
-              "profit_pct_of_lent": 4.03
+              "approval_rate": 0.8638986282832011,
+              "profit_musd": 84.04,
+              "profit_pct_of_lent": 4.71
             },
             "proposed": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 71.94,
-              "profit_pct_of_lent": 4.21
+              "approval_rate": 0.7215476410161776,
+              "profit_musd": 76.99,
+              "profit_pct_of_lent": 5.07
             }
           },
           "2015": {
             "loans": 283173,
             "unfinished": 0.0005,
             "best": {
-              "cutoff": 0.24,
-              "low": 0.2,
-              "high": 0.31,
-              "profit": 65529214.59324496
+              "cutoff": 0.23,
+              "low": 0.18,
+              "high": 0.29,
+              "profit": 71248411.71455714
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -131,80 +131,80 @@
               "profit_pct_of_lent": 1.36
             },
             "current": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": 65.59,
-              "profit_pct_of_lent": 2.19
+              "approval_rate": 0.7137544893051244,
+              "profit_musd": 69.37,
+              "profit_pct_of_lent": 2.62
             },
             "chosen": {
-              "approval_rate": 0.9422190674958417,
-              "profit_musd": 61.72,
-              "profit_pct_of_lent": 1.82
+              "approval_rate": 0.8674167381777217,
+              "profit_musd": 70.18,
+              "profit_pct_of_lent": 2.22
             },
             "proposed": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": 65.59,
-              "profit_pct_of_lent": 2.19
+              "approval_rate": 0.7326086879751954,
+              "profit_musd": 70.18,
+              "profit_pct_of_lent": 2.59
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.43,
+            "cutoff": 0.35,
             "cutoff_result": {
-              "approval_rate": 0.9961761367031129,
-              "profit_musd": 73.74,
-              "profit_pct_of_lent": 5.83
+              "approval_rate": 0.9678855230925495,
+              "profit_musd": 75.29,
+              "profit_pct_of_lent": 6.11
             },
             "rate_aware": {
-              "approval_rate": 0.9462468383421959,
-              "profit_musd": 72.98,
-              "profit_pct_of_lent": 6.05
+              "approval_rate": 0.9313596622254088,
+              "profit_musd": 76.57,
+              "profit_pct_of_lent": 6.44
             }
           },
           "2014": {
-            "cutoff": 0.5,
+            "cutoff": 0.36,
             "cutoff_result": {
-              "approval_rate": 0.9993848803592299,
-              "profit_musd": 77.34,
-              "profit_pct_of_lent": 3.78
+              "approval_rate": 0.9634188349634004,
+              "profit_musd": 82.1,
+              "profit_pct_of_lent": 4.16
             },
             "rate_aware": {
-              "approval_rate": 0.9292858460970659,
-              "profit_musd": 80.09,
-              "profit_pct_of_lent": 4.19
+              "approval_rate": 0.8602694224026574,
+              "profit_musd": 87.65,
+              "profit_pct_of_lent": 4.92
             }
           },
           "2015": {
-            "cutoff": 0.45,
+            "cutoff": 0.31,
             "cutoff_result": {
-              "approval_rate": 0.9959635982244069,
-              "profit_musd": 51.53,
-              "profit_pct_of_lent": 1.43
+              "approval_rate": 0.9268962789531487,
+              "profit_musd": 66.07,
+              "profit_pct_of_lent": 1.96
             },
             "rate_aware": {
-              "approval_rate": 0.8361072559883888,
-              "profit_musd": 66.35,
-              "profit_pct_of_lent": 2.18
+              "approval_rate": 0.8042539366394394,
+              "profit_musd": 71.38,
+              "profit_pct_of_lent": 2.41
             }
           }
         }
       },
       "60": {
         "chosen": {
-          "cutoff": 0.52,
-          "low": 0.46,
-          "high": 0.57,
-          "profit": 290660860.121912
+          "cutoff": 0.41,
+          "low": 0.35,
+          "high": 0.48,
+          "profit": 300270173.33481467
         },
         "by_year": {
           "2012": {
             "loans": 9897,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.6,
-              "low": 0.51,
+              "cutoff": 0.47,
+              "low": 0.41,
               "high": 1.0,
-              "profit": 21814596.645683706
+              "profit": 22737783.083485868
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -212,29 +212,29 @@
               "profit_pct_of_lent": 10.35
             },
             "current": {
-              "approval_rate": 0.26028089319995956,
-              "profit_musd": 4.9,
-              "profit_pct_of_lent": 9.41
+              "approval_rate": 0.22158229766595938,
+              "profit_musd": 5.89,
+              "profit_pct_of_lent": 13.11
             },
             "chosen": {
-              "approval_rate": 0.9440234414469031,
-              "profit_musd": 21.05,
-              "profit_pct_of_lent": 10.63
+              "approval_rate": 0.8177225421845004,
+              "profit_musd": 21.75,
+              "profit_pct_of_lent": 12.72
             },
             "proposed": {
-              "approval_rate": 0.6378700616348388,
-              "profit_musd": 14.7,
-              "profit_pct_of_lent": 11.35
+              "approval_rate": 0.5943215115691624,
+              "profit_musd": 16.78,
+              "profit_pct_of_lent": 13.63
             }
           },
           "2013": {
             "loans": 34392,
             "unfinished": 0.0003,
             "best": {
-              "cutoff": 0.61,
-              "low": 0.52,
+              "cutoff": 0.52,
+              "low": 0.43,
               "high": 1.0,
-              "profit": 86585868.48338568
+              "profit": 86737748.68557934
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -242,29 +242,29 @@
               "profit_pct_of_lent": 12.18
             },
             "current": {
-              "approval_rate": 0.23709002093510118,
-              "profit_musd": 21.02,
-              "profit_pct_of_lent": 12.47
+              "approval_rate": 0.2786113049546406,
+              "profit_musd": 26.33,
+              "profit_pct_of_lent": 13.5
             },
             "chosen": {
-              "approval_rate": 0.9203303093742731,
-              "profit_musd": 82.34,
-              "profit_pct_of_lent": 12.58
+              "approval_rate": 0.8698243777622703,
+              "profit_musd": 80.93,
+              "profit_pct_of_lent": 13.11
             },
             "proposed": {
-              "approval_rate": 0.6776866713189114,
-              "profit_musd": 61.83,
-              "profit_pct_of_lent": 12.97
+              "approval_rate": 0.6937078390323331,
+              "profit_musd": 68.18,
+              "profit_pct_of_lent": 13.88
             }
           },
           "2014": {
             "loans": 73059,
             "unfinished": 0.1715,
             "best": {
-              "cutoff": 0.53,
-              "low": 0.48,
+              "cutoff": 0.45,
+              "low": 0.38,
               "high": 1.0,
-              "profit": 121394074.08950618
+              "profit": 122850894.10493122
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -272,29 +272,29 @@
               "profit_pct_of_lent": 8.15
             },
             "current": {
-              "approval_rate": 0.20594314184426285,
-              "profit_musd": 32.81,
-              "profit_pct_of_lent": 10.46
+              "approval_rate": 0.27663942840717776,
+              "profit_musd": 46.01,
+              "profit_pct_of_lent": 11.03
             },
             "chosen": {
-              "approval_rate": 0.9120026280129758,
-              "profit_musd": 120.93,
-              "profit_pct_of_lent": 9.03
+              "approval_rate": 0.8714189901312638,
+              "profit_musd": 122.32,
+              "profit_pct_of_lent": 9.56
             },
             "proposed": {
-              "approval_rate": 0.6328720623058076,
-              "profit_musd": 96.18,
-              "profit_pct_of_lent": 10.21
+              "approval_rate": 0.680819611546832,
+              "profit_musd": 107.57,
+              "profit_pct_of_lent": 10.66
             }
           },
           "2015": {
             "loans": 137922,
             "unfinished": 0.3292,
             "best": {
-              "cutoff": 0.45,
-              "low": 0.4,
-              "high": 0.5,
-              "profit": 94789345.77558866
+              "cutoff": 0.35,
+              "low": 0.3,
+              "high": 0.41,
+              "profit": 101887464.109552
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -302,60 +302,60 @@
               "profit_pct_of_lent": 2.26
             },
             "current": {
-              "approval_rate": 0.26007453488203475,
-              "profit_musd": 42.43,
-              "profit_pct_of_lent": 5.62
+              "approval_rate": 0.35116225112744887,
+              "profit_musd": 59.7,
+              "profit_pct_of_lent": 5.91
             },
             "chosen": {
-              "approval_rate": 0.8894302576818781,
-              "profit_musd": 87.39,
-              "profit_pct_of_lent": 3.49
+              "approval_rate": 0.8652354229202013,
+              "profit_musd": 97.02,
+              "profit_pct_of_lent": 4.0
             },
             "proposed": {
-              "approval_rate": 0.6192630617305434,
-              "profit_musd": 90.13,
-              "profit_pct_of_lent": 5.12
+              "approval_rate": 0.6932324067226403,
+              "profit_musd": 101.39,
+              "profit_pct_of_lent": 5.17
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.6,
+            "cutoff": 0.47,
             "cutoff_result": {
-              "approval_rate": 0.9978483368225168,
-              "profit_musd": 86.54,
-              "profit_pct_of_lent": 12.2
+              "approval_rate": 0.955716445685043,
+              "profit_musd": 85.44,
+              "profit_pct_of_lent": 12.58
             },
             "rate_aware": {
-              "approval_rate": 0.9895324494068388,
-              "profit_musd": 86.41,
-              "profit_pct_of_lent": 12.26
+              "approval_rate": 0.9528378692719237,
+              "profit_musd": 85.81,
+              "profit_pct_of_lent": 12.64
             }
           },
           "2014": {
-            "cutoff": 0.61,
+            "cutoff": 0.52,
             "cutoff_result": {
-              "approval_rate": 1.0,
-              "profit_musd": 118.87,
-              "profit_pct_of_lent": 8.15
+              "approval_rate": 0.9896248237725673,
+              "profit_musd": 120.39,
+              "profit_pct_of_lent": 8.34
             },
             "rate_aware": {
-              "approval_rate": 0.9603334291463064,
-              "profit_musd": 119.77,
-              "profit_pct_of_lent": 8.5
+              "approval_rate": 0.9409928961524248,
+              "profit_musd": 121.87,
+              "profit_pct_of_lent": 8.83
             }
           },
           "2015": {
-            "cutoff": 0.57,
+            "cutoff": 0.47,
             "cutoff_result": {
-              "approval_rate": 0.9732239961717493,
-              "profit_musd": 73.05,
-              "profit_pct_of_lent": 2.68
+              "approval_rate": 0.9505300097156364,
+              "profit_musd": 81.6,
+              "profit_pct_of_lent": 3.07
             },
             "rate_aware": {
-              "approval_rate": 0.9006684937863431,
-              "profit_musd": 81.48,
-              "profit_pct_of_lent": 3.2
+              "approval_rate": 0.90005945389423,
+              "profit_musd": 88.37,
+              "profit_pct_of_lent": 3.49
             }
           }
         }
@@ -365,20 +365,20 @@
       "funding_cost": 0.04,
       "36": {
         "chosen": {
-          "cutoff": 0.27,
-          "low": 0.22,
-          "high": 0.36,
-          "profit": 126086172.74688935
+          "cutoff": 0.23,
+          "low": 0.19,
+          "high": 0.3,
+          "profit": 147791229.3040372
         },
         "by_year": {
           "2012": {
             "loans": 43470,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.43,
-              "low": 0.34,
-              "high": 1.0,
-              "profit": 18124569.902798187
+              "cutoff": 0.31,
+              "low": 0.25,
+              "high": 0.44,
+              "profit": 19455563.012871124
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -386,29 +386,29 @@
               "profit_pct_of_lent": 3.56
             },
             "current": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 14.42,
-              "profit_pct_of_lent": 3.38
+              "approval_rate": 0.704370830457787,
+              "profit_musd": 15.13,
+              "profit_pct_of_lent": 4.28
             },
             "chosen": {
-              "approval_rate": 0.9210489993098688,
-              "profit_musd": 15.59,
-              "profit_pct_of_lent": 3.46
+              "approval_rate": 0.8250977685760295,
+              "profit_musd": 17.86,
+              "profit_pct_of_lent": 4.33
             },
             "proposed": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 14.42,
-              "profit_pct_of_lent": 3.38
+              "approval_rate": 0.7269151138716357,
+              "profit_musd": 15.58,
+              "profit_pct_of_lent": 4.28
             }
           },
           "2013": {
             "loans": 100422,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.46,
-              "low": 0.3,
+              "cutoff": 0.33,
+              "low": 0.24,
               "high": 1.0,
-              "profit": 56849025.614562735
+              "profit": 58818448.64588371
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -416,29 +416,29 @@
               "profit_pct_of_lent": 4.46
             },
             "current": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 49.86,
-              "profit_pct_of_lent": 4.6
+              "approval_rate": 0.7315628049630559,
+              "profit_musd": 49.57,
+              "profit_pct_of_lent": 5.17
             },
             "chosen": {
-              "approval_rate": 0.8930314074605166,
-              "profit_musd": 52.25,
-              "profit_pct_of_lent": 4.6
+              "approval_rate": 0.8383421959331621,
+              "profit_musd": 55.34,
+              "profit_pct_of_lent": 5.12
             },
             "proposed": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 49.86,
-              "profit_pct_of_lent": 4.6
+              "approval_rate": 0.7513592639063154,
+              "profit_musd": 50.79,
+              "profit_pct_of_lent": 5.17
             }
           },
           "2014": {
             "loans": 162570,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.32,
-              "low": 0.25,
-              "high": 1.0,
-              "profit": 52086682.95583916
+              "cutoff": 0.24,
+              "low": 0.2,
+              "high": 0.33,
+              "profit": 60675559.12549589
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -446,29 +446,29 @@
               "profit_pct_of_lent": 2.46
             },
             "current": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 49.36,
-              "profit_pct_of_lent": 2.89
+              "approval_rate": 0.7017161837977487,
+              "profit_musd": 55.76,
+              "profit_pct_of_lent": 3.76
             },
             "chosen": {
-              "approval_rate": 0.882475241434459,
-              "profit_musd": 51.11,
-              "profit_pct_of_lent": 2.83
+              "approval_rate": 0.8123269976010334,
+              "profit_musd": 60.64,
+              "profit_pct_of_lent": 3.59
             },
             "proposed": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 49.36,
-              "profit_pct_of_lent": 2.89
+              "approval_rate": 0.7215476410161776,
+              "profit_musd": 56.92,
+              "profit_pct_of_lent": 3.75
             }
           },
           "2015": {
             "loans": 283173,
             "unfinished": 0.0005,
             "best": {
-              "cutoff": 0.21,
-              "low": 0.17,
-              "high": 0.23,
-              "profit": 27680923.485677876
+              "cutoff": 0.19,
+              "low": 0.16,
+              "high": 0.21,
+              "profit": 34426696.20025409
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -476,80 +476,80 @@
               "profit_pct_of_lent": 0.05
             },
             "current": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": 26.07,
-              "profit_pct_of_lent": 0.87
+              "approval_rate": 0.7137544893051244,
+              "profit_musd": 34.45,
+              "profit_pct_of_lent": 1.3
             },
             "chosen": {
-              "approval_rate": 0.8790244832664131,
-              "profit_musd": 22.72,
-              "profit_pct_of_lent": 0.72
+              "approval_rate": 0.8177439233260233,
+              "profit_musd": 31.81,
+              "profit_pct_of_lent": 1.06
             },
             "proposed": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": 26.07,
-              "profit_pct_of_lent": 0.87
+              "approval_rate": 0.7326086879751954,
+              "profit_musd": 34.43,
+              "profit_pct_of_lent": 1.27
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.43,
+            "cutoff": 0.31,
             "cutoff_result": {
-              "approval_rate": 0.9961761367031129,
-              "profit_musd": 56.72,
-              "profit_pct_of_lent": 4.48
+              "approval_rate": 0.9411184800143395,
+              "profit_musd": 58.7,
+              "profit_pct_of_lent": 4.89
             },
             "rate_aware": {
-              "approval_rate": 0.8637649120710601,
-              "profit_musd": 55.31,
-              "profit_pct_of_lent": 5.05
+              "approval_rate": 0.8586365537432037,
+              "profit_musd": 60.31,
+              "profit_pct_of_lent": 5.54
             }
           },
           "2014": {
-            "cutoff": 0.46,
+            "cutoff": 0.33,
             "cutoff_result": {
-              "approval_rate": 0.9968136802608107,
-              "profit_musd": 50.55,
-              "profit_pct_of_lent": 2.48
+              "approval_rate": 0.9431444916036169,
+              "profit_musd": 57.98,
+              "profit_pct_of_lent": 3.0
             },
             "rate_aware": {
-              "approval_rate": 0.8024297225810421,
-              "profit_musd": 55.2,
-              "profit_pct_of_lent": 3.34
+              "approval_rate": 0.7722334994156363,
+              "profit_musd": 65.37,
+              "profit_pct_of_lent": 4.09
             }
           },
           "2015": {
-            "cutoff": 0.37,
+            "cutoff": 0.29,
             "cutoff_result": {
-              "approval_rate": 0.9755979560198182,
-              "profit_musd": 10.7,
-              "profit_pct_of_lent": 0.3
+              "approval_rate": 0.9054535566597098,
+              "profit_musd": 24.51,
+              "profit_pct_of_lent": 0.74
             },
             "rate_aware": {
-              "approval_rate": 0.6611082271261738,
-              "profit_musd": 33.84,
-              "profit_pct_of_lent": 1.4
+              "approval_rate": 0.6805309828267525,
+              "profit_musd": 35.85,
+              "profit_pct_of_lent": 1.43
             }
           }
         }
       },
       "60": {
         "chosen": {
-          "cutoff": 0.5,
-          "low": 0.44,
-          "high": 0.54,
-          "profit": 205712982.58828035
+          "cutoff": 0.38,
+          "low": 0.33,
+          "high": 0.44,
+          "profit": 217838274.06324044
         },
         "by_year": {
           "2012": {
             "loans": 9897,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.6,
-              "low": 0.5,
-              "high": 1.0,
-              "profit": 17588348.92218635
+              "cutoff": 0.47,
+              "low": 0.4,
+              "high": 0.53,
+              "profit": 18780431.253376715
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -557,29 +557,29 @@
               "profit_pct_of_lent": 8.34
             },
             "current": {
-              "approval_rate": 0.26028089319995956,
-              "profit_musd": 3.83,
-              "profit_pct_of_lent": 7.36
+              "approval_rate": 0.22158229766595938,
+              "profit_musd": 4.95,
+              "profit_pct_of_lent": 11.03
             },
             "chosen": {
-              "approval_rate": 0.9090633525310701,
-              "profit_musd": 16.73,
-              "profit_pct_of_lent": 8.79
+              "approval_rate": 0.7380014145700717,
+              "profit_musd": 17.06,
+              "profit_pct_of_lent": 11.09
             },
             "proposed": {
-              "approval_rate": 0.6378700616348388,
-              "profit_musd": 12.07,
-              "profit_pct_of_lent": 9.33
+              "approval_rate": 0.5943215115691624,
+              "profit_musd": 14.26,
+              "profit_pct_of_lent": 11.59
             }
           },
           "2013": {
             "loans": 34392,
             "unfinished": 0.0003,
             "best": {
-              "cutoff": 0.61,
-              "low": 0.52,
+              "cutoff": 0.52,
+              "low": 0.42,
               "high": 1.0,
-              "profit": 72219692.74855
+              "profit": 72515940.82407345
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -587,29 +587,29 @@
               "profit_pct_of_lent": 10.16
             },
             "current": {
-              "approval_rate": 0.23709002093510118,
-              "profit_musd": 17.52,
-              "profit_pct_of_lent": 10.39
+              "approval_rate": 0.2786113049546406,
+              "profit_musd": 22.25,
+              "profit_pct_of_lent": 11.41
             },
             "chosen": {
-              "approval_rate": 0.8820365201209583,
-              "profit_musd": 66.89,
-              "profit_pct_of_lent": 10.67
+              "approval_rate": 0.8126889974412654,
+              "profit_musd": 65.07,
+              "profit_pct_of_lent": 11.29
             },
             "proposed": {
-              "approval_rate": 0.6776866713189114,
-              "profit_musd": 52.02,
-              "profit_pct_of_lent": 10.91
+              "approval_rate": 0.6937078390323331,
+              "profit_musd": 58.07,
+              "profit_pct_of_lent": 11.82
             }
           },
           "2014": {
             "loans": 73059,
             "unfinished": 0.1715,
             "best": {
-              "cutoff": 0.53,
-              "low": 0.47,
-              "high": 1.0,
-              "profit": 94059849.56016181
+              "cutoff": 0.41,
+              "low": 0.36,
+              "high": 0.51,
+              "profit": 96551124.89738855
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -617,29 +617,29 @@
               "profit_pct_of_lent": 6.16
             },
             "current": {
-              "approval_rate": 0.20594314184426285,
-              "profit_musd": 26.39,
-              "profit_pct_of_lent": 8.42
+              "approval_rate": 0.27663942840717776,
+              "profit_musd": 37.4,
+              "profit_pct_of_lent": 8.97
             },
             "chosen": {
-              "approval_rate": 0.8718569922938995,
-              "profit_musd": 93.09,
-              "profit_pct_of_lent": 7.25
+              "approval_rate": 0.8085246170902969,
+              "profit_musd": 94.69,
+              "profit_pct_of_lent": 7.94
             },
             "proposed": {
-              "approval_rate": 0.6328720623058076,
-              "profit_musd": 77.08,
-              "profit_pct_of_lent": 8.19
+              "approval_rate": 0.680819611546832,
+              "profit_musd": 87.09,
+              "profit_pct_of_lent": 8.63
             }
           },
           "2015": {
             "loans": 137922,
             "unfinished": 0.3292,
             "best": {
-              "cutoff": 0.41,
-              "low": 0.38,
-              "high": 0.45,
-              "profit": 56488503.71901208
+              "cutoff": 0.33,
+              "low": 0.28,
+              "high": 0.35,
+              "profit": 63417545.33040032
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -647,60 +647,60 @@
               "profit_pct_of_lent": 0.37
             },
             "current": {
-              "approval_rate": 0.26007453488203475,
-              "profit_musd": 27.46,
-              "profit_pct_of_lent": 3.63
+              "approval_rate": 0.35116225112744887,
+              "profit_musd": 39.66,
+              "profit_pct_of_lent": 3.93
             },
             "chosen": {
-              "approval_rate": 0.8467249604849117,
-              "profit_musd": 45.73,
-              "profit_pct_of_lent": 1.91
+              "approval_rate": 0.8056582706167253,
+              "profit_musd": 58.08,
+              "profit_pct_of_lent": 2.56
             },
             "proposed": {
-              "approval_rate": 0.6192630617305434,
-              "profit_musd": 55.81,
-              "profit_pct_of_lent": 3.17
+              "approval_rate": 0.6932324067226403,
+              "profit_musd": 63.42,
+              "profit_pct_of_lent": 3.23
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.6,
+            "cutoff": 0.47,
             "cutoff_result": {
-              "approval_rate": 0.9978483368225168,
-              "profit_musd": 72.2,
-              "profit_pct_of_lent": 10.18
+              "approval_rate": 0.955716445685043,
+              "profit_musd": 71.67,
+              "profit_pct_of_lent": 10.56
             },
             "rate_aware": {
-              "approval_rate": 0.9657478483368225,
-              "profit_musd": 71.55,
-              "profit_pct_of_lent": 10.37
+              "approval_rate": 0.9247499418469411,
+              "profit_musd": 71.88,
+              "profit_pct_of_lent": 10.89
             }
           },
           "2014": {
-            "cutoff": 0.6,
+            "cutoff": 0.51,
             "cutoff_result": {
-              "approval_rate": 0.9982069286467102,
-              "profit_musd": 90.04,
-              "profit_pct_of_lent": 6.19
+              "approval_rate": 0.9861208064714819,
+              "profit_musd": 91.93,
+              "profit_pct_of_lent": 6.39
             },
             "rate_aware": {
-              "approval_rate": 0.9103053696327625,
-              "profit_musd": 92.66,
-              "profit_pct_of_lent": 6.88
+              "approval_rate": 0.9032973350305917,
+              "profit_musd": 95.27,
+              "profit_pct_of_lent": 7.16
             }
           },
           "2015": {
-            "cutoff": 0.57,
+            "cutoff": 0.45,
             "cutoff_result": {
-              "approval_rate": 0.9732239961717493,
-              "profit_musd": 21.4,
-              "profit_pct_of_lent": 0.79
+              "approval_rate": 0.9273864938153449,
+              "profit_musd": 37.76,
+              "profit_pct_of_lent": 1.46
             },
             "rate_aware": {
-              "approval_rate": 0.8375168573541567,
-              "profit_musd": 41.87,
-              "profit_pct_of_lent": 1.75
+              "approval_rate": 0.8548817447542814,
+              "profit_musd": 47.27,
+              "profit_pct_of_lent": 1.96
             }
           }
         }
@@ -710,20 +710,20 @@
       "funding_cost": 0.05,
       "36": {
         "chosen": {
-          "cutoff": 0.22,
-          "low": 0.2,
-          "high": 0.26,
-          "profit": 48767702.90958767
+          "cutoff": 0.2,
+          "low": 0.17,
+          "high": 0.24,
+          "profit": 73154175.75946635
         },
         "by_year": {
           "2012": {
             "loans": 43470,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.43,
-              "low": 0.36,
-              "high": 1.0,
-              "profit": 11210789.468114747
+              "cutoff": 0.31,
+              "low": 0.24,
+              "high": 0.37,
+              "profit": 13001797.770722507
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -731,29 +731,29 @@
               "profit_pct_of_lent": 2.2
             },
             "current": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 8.59,
-              "profit_pct_of_lent": 2.01
+              "approval_rate": 0.704370830457787,
+              "profit_musd": 10.31,
+              "profit_pct_of_lent": 2.92
             },
             "chosen": {
-              "approval_rate": 0.8421210029905682,
-              "profit_musd": 7.93,
-              "profit_pct_of_lent": 1.95
+              "approval_rate": 0.7540142627099149,
+              "profit_musd": 11.25,
+              "profit_pct_of_lent": 2.98
             },
             "proposed": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 8.59,
-              "profit_pct_of_lent": 2.01
+              "approval_rate": 0.7269151138716357,
+              "profit_musd": 10.61,
+              "profit_pct_of_lent": 2.92
             }
           },
           "2013": {
             "loans": 100422,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.36,
-              "low": 0.3,
-              "high": 1.0,
-              "profit": 40015631.007030234
+              "cutoff": 0.3,
+              "low": 0.23,
+              "high": 0.45,
+              "profit": 42559475.58337944
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -761,29 +761,29 @@
               "profit_pct_of_lent": 3.12
             },
             "current": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 35.26,
-              "profit_pct_of_lent": 3.25
+              "approval_rate": 0.7315628049630559,
+              "profit_musd": 36.64,
+              "profit_pct_of_lent": 3.82
             },
             "chosen": {
-              "approval_rate": 0.7990281014120412,
-              "profit_musd": 33.01,
-              "profit_pct_of_lent": 3.19
+              "approval_rate": 0.7759355519706838,
+              "profit_musd": 38.47,
+              "profit_pct_of_lent": 3.81
             },
             "proposed": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 35.26,
-              "profit_pct_of_lent": 3.25
+              "approval_rate": 0.7513592639063154,
+              "profit_musd": 37.55,
+              "profit_pct_of_lent": 3.82
             }
           },
           "2014": {
             "loans": 162570,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.27,
-              "low": 0.22,
-              "high": 0.33,
-              "profit": 27270274.423139058
+              "cutoff": 0.23,
+              "low": 0.19,
+              "high": 0.26,
+              "profit": 38331918.145337015
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -791,29 +791,29 @@
               "profit_pct_of_lent": 1.14
             },
             "current": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 26.78,
-              "profit_pct_of_lent": 1.57
+              "approval_rate": 0.7017161837977487,
+              "profit_musd": 36.18,
+              "profit_pct_of_lent": 2.44
             },
             "chosen": {
-              "approval_rate": 0.7838100510549302,
-              "profit_musd": 26.06,
-              "profit_pct_of_lent": 1.61
+              "approval_rate": 0.7468967214123147,
+              "profit_musd": 37.71,
+              "profit_pct_of_lent": 2.41
             },
             "proposed": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 26.78,
-              "profit_pct_of_lent": 1.57
+              "approval_rate": 0.7215476410161776,
+              "profit_musd": 36.86,
+              "profit_pct_of_lent": 2.43
             }
           },
           "2015": {
             "loans": 283173,
             "unfinished": 0.0005,
             "best": {
-              "cutoff": 0.0,
-              "low": 0.0,
-              "high": 0.03,
-              "profit": 0.0
+              "cutoff": 0.12,
+              "low": 0.12,
+              "high": 0.14,
+              "profit": 2600556.79581766
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -821,80 +821,80 @@
               "profit_pct_of_lent": -1.26
             },
             "current": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": -13.44,
-              "profit_pct_of_lent": -0.45
+              "approval_rate": 0.7137544893051244,
+              "profit_musd": -0.47,
+              "profit_pct_of_lent": -0.02
             },
             "chosen": {
-              "approval_rate": 0.7819636759154298,
-              "profit_musd": -10.31,
-              "profit_pct_of_lent": -0.36
+              "approval_rate": 0.756216164676717,
+              "profit_musd": -3.03,
+              "profit_pct_of_lent": -0.11
             },
             "proposed": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": -13.44,
-              "profit_pct_of_lent": -0.45
+              "approval_rate": 0.7326086879751954,
+              "profit_musd": -1.32,
+              "profit_pct_of_lent": -0.05
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.43,
+            "cutoff": 0.31,
             "cutoff_result": {
-              "approval_rate": 0.9961761367031129,
-              "profit_musd": 39.7,
-              "profit_pct_of_lent": 3.14
+              "approval_rate": 0.9411184800143395,
+              "profit_musd": 42.55,
+              "profit_pct_of_lent": 3.55
             },
             "rate_aware": {
-              "approval_rate": 0.7506323315608133,
-              "profit_musd": 39.83,
-              "profit_pct_of_lent": 4.23
+              "approval_rate": 0.7699010177052837,
+              "profit_musd": 45.95,
+              "profit_pct_of_lent": 4.74
             }
           },
           "2014": {
-            "cutoff": 0.43,
+            "cutoff": 0.31,
             "cutoff_result": {
-              "approval_rate": 0.992772344220951,
-              "profit_musd": 23.91,
-              "profit_pct_of_lent": 1.18
+              "approval_rate": 0.9258534785015685,
+              "profit_musd": 33.89,
+              "profit_pct_of_lent": 1.78
             },
             "rate_aware": {
-              "approval_rate": 0.6201144122531832,
-              "profit_musd": 33.94,
-              "profit_pct_of_lent": 2.7
+              "approval_rate": 0.6327243648889709,
+              "profit_musd": 45.43,
+              "profit_pct_of_lent": 3.5
             }
           },
           "2015": {
-            "cutoff": 0.37,
+            "cutoff": 0.26,
             "cutoff_result": {
-              "approval_rate": 0.9755979560198182,
-              "profit_musd": -35.6,
-              "profit_pct_of_lent": -1.01
+              "approval_rate": 0.8674167381777217,
+              "profit_musd": -12.98,
+              "profit_pct_of_lent": -0.41
             },
             "rate_aware": {
-              "approval_rate": 0.41156113047501,
-              "profit_musd": 12.62,
-              "profit_pct_of_lent": 0.86
+              "approval_rate": 0.4986209843452589,
+              "profit_musd": 11.76,
+              "profit_pct_of_lent": 0.64
             }
           }
         }
       },
       "60": {
         "chosen": {
-          "cutoff": 0.45,
-          "low": 0.4,
-          "high": 0.5,
-          "profit": 127101046.47776307
+          "cutoff": 0.35,
+          "low": 0.31,
+          "high": 0.4,
+          "profit": 140651868.96501926
         },
         "by_year": {
           "2012": {
             "loans": 9897,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.6,
-              "low": 0.5,
-              "high": 1.0,
-              "profit": 13362101.19868906
+              "cutoff": 0.44,
+              "low": 0.4,
+              "high": 0.48,
+              "profit": 14954515.686509738
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -902,29 +902,29 @@
               "profit_pct_of_lent": 6.33
             },
             "current": {
-              "approval_rate": 0.26028089319995956,
-              "profit_musd": 2.77,
-              "profit_pct_of_lent": 5.32
+              "approval_rate": 0.22158229766595938,
+              "profit_musd": 4.02,
+              "profit_pct_of_lent": 8.95
             },
             "chosen": {
-              "approval_rate": 0.7927654844902495,
-              "profit_musd": 11.43,
-              "profit_pct_of_lent": 6.96
+              "approval_rate": 0.6534303324239669,
+              "profit_musd": 12.64,
+              "profit_pct_of_lent": 9.32
             },
             "proposed": {
-              "approval_rate": 0.6378700616348388,
-              "profit_musd": 9.45,
-              "profit_pct_of_lent": 7.3
+              "approval_rate": 0.5943215115691624,
+              "profit_musd": 11.75,
+              "profit_pct_of_lent": 9.55
             }
           },
           "2013": {
             "loans": 34392,
             "unfinished": 0.0003,
             "best": {
-              "cutoff": 0.59,
-              "low": 0.51,
+              "cutoff": 0.52,
+              "low": 0.4,
               "high": 1.0,
-              "profit": 57886486.2806479
+              "profit": 58294132.96256759
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -932,29 +932,29 @@
               "profit_pct_of_lent": 8.14
             },
             "current": {
-              "approval_rate": 0.23709002093510118,
-              "profit_musd": 14.03,
-              "profit_pct_of_lent": 8.32
+              "approval_rate": 0.2786113049546406,
+              "profit_musd": 18.17,
+              "profit_pct_of_lent": 9.32
             },
             "chosen": {
-              "approval_rate": 0.780065131425913,
-              "profit_musd": 48.49,
-              "profit_pct_of_lent": 8.78
+              "approval_rate": 0.7441846941149104,
+              "profit_musd": 50.68,
+              "profit_pct_of_lent": 9.61
             },
             "proposed": {
-              "approval_rate": 0.6776866713189114,
-              "profit_musd": 42.21,
-              "profit_pct_of_lent": 8.86
+              "approval_rate": 0.6937078390323331,
+              "profit_musd": 47.96,
+              "profit_pct_of_lent": 9.76
             }
           },
           "2014": {
             "loans": 73059,
             "unfinished": 0.1715,
             "best": {
-              "cutoff": 0.51,
-              "low": 0.45,
-              "high": 0.55,
-              "profit": 67324032.17246963
+              "cutoff": 0.39,
+              "low": 0.34,
+              "high": 0.45,
+              "profit": 70789795.17706007
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -962,29 +962,29 @@
               "profit_pct_of_lent": 4.16
             },
             "current": {
-              "approval_rate": 0.20594314184426285,
-              "profit_musd": 19.96,
-              "profit_pct_of_lent": 6.37
+              "approval_rate": 0.27663942840717776,
+              "profit_musd": 28.78,
+              "profit_pct_of_lent": 6.9
             },
             "chosen": {
-              "approval_rate": 0.7588934970366417,
-              "profit_musd": 64.15,
-              "profit_pct_of_lent": 5.72
+              "approval_rate": 0.7333524959279486,
+              "profit_musd": 68.68,
+              "profit_pct_of_lent": 6.33
             },
             "proposed": {
-              "approval_rate": 0.6328720623058076,
-              "profit_musd": 57.98,
-              "profit_pct_of_lent": 6.16
+              "approval_rate": 0.680819611546832,
+              "profit_musd": 66.61,
+              "profit_pct_of_lent": 6.6
             }
           },
           "2015": {
             "loans": 137922,
             "unfinished": 0.3292,
             "best": {
-              "cutoff": 0.36,
-              "low": 0.33,
-              "high": 0.37,
-              "profit": 23267202.45636338
+              "cutoff": 0.26,
+              "low": 0.24,
+              "high": 0.31,
+              "profit": 28676109.74850594
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -992,60 +992,60 @@
               "profit_pct_of_lent": -1.52
             },
             "current": {
-              "approval_rate": 0.26007453488203475,
-              "profit_musd": 12.48,
-              "profit_pct_of_lent": 1.65
+              "approval_rate": 0.35116225112744887,
+              "profit_musd": 19.61,
+              "profit_pct_of_lent": 1.94
             },
             "chosen": {
-              "approval_rate": 0.7345818651121648,
-              "profit_musd": 14.47,
-              "profit_pct_of_lent": 0.7
+              "approval_rate": 0.7399182146430591,
+              "profit_musd": 21.29,
+              "profit_pct_of_lent": 1.02
             },
             "proposed": {
-              "approval_rate": 0.6192630617305434,
-              "profit_musd": 21.49,
-              "profit_pct_of_lent": 1.22
+              "approval_rate": 0.6932324067226403,
+              "profit_musd": 25.44,
+              "profit_pct_of_lent": 1.3
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.6,
+            "cutoff": 0.44,
             "cutoff_result": {
-              "approval_rate": 0.9978483368225168,
-              "profit_musd": 57.86,
-              "profit_pct_of_lent": 8.16
+              "approval_rate": 0.9194870900209351,
+              "profit_musd": 57.48,
+              "profit_pct_of_lent": 8.8
             },
             "rate_aware": {
-              "approval_rate": 0.9106769016050245,
-              "profit_musd": 56.65,
-              "profit_pct_of_lent": 8.64
+              "approval_rate": 0.8846243312398232,
+              "profit_musd": 57.8,
+              "profit_pct_of_lent": 9.14
             }
           },
           "2014": {
-            "cutoff": 0.59,
+            "cutoff": 0.47,
             "cutoff_result": {
-              "approval_rate": 0.9941690962099126,
-              "profit_musd": 61.41,
-              "profit_pct_of_lent": 4.23
+              "approval_rate": 0.9596490507671882,
+              "profit_musd": 66.45,
+              "profit_pct_of_lent": 4.74
             },
             "rate_aware": {
-              "approval_rate": 0.8255382635951765,
-              "profit_musd": 66.27,
-              "profit_pct_of_lent": 5.36
+              "approval_rate": 0.8484786268632202,
+              "profit_musd": 70.41,
+              "profit_pct_of_lent": 5.6
             }
           },
           "2015": {
-            "cutoff": 0.53,
+            "cutoff": 0.42,
             "cutoff_result": {
-              "approval_rate": 0.9097025855193516,
-              "profit_musd": -12.7,
-              "profit_pct_of_lent": -0.5
+              "approval_rate": 0.8824553008222038,
+              "profit_musd": 0.77,
+              "profit_pct_of_lent": 0.03
             },
             "rate_aware": {
-              "approval_rate": 0.7402372355389278,
-              "profit_musd": 9.21,
-              "profit_pct_of_lent": 0.43
+              "approval_rate": 0.7934194689752179,
+              "profit_musd": 11.76,
+              "profit_pct_of_lent": 0.52
             }
           }
         }
@@ -1055,20 +1055,20 @@
       "funding_cost": 0.06,
       "36": {
         "chosen": {
-          "cutoff": 0.0,
-          "low": 0.0,
-          "high": 0.03,
-          "profit": 0.0
+          "cutoff": 0.14,
+          "low": 0.14,
+          "high": 0.14,
+          "profit": 6474448.246001628
         },
         "by_year": {
           "2012": {
             "loans": 43470,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.43,
-              "low": 0.37,
-              "high": 1.0,
-              "profit": 4297009.033431432
+              "cutoff": 0.25,
+              "low": 0.22,
+              "high": 0.32,
+              "profit": 6721110.221957691
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1076,29 +1076,29 @@
               "profit_pct_of_lent": 0.83
             },
             "current": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 2.76,
-              "profit_pct_of_lent": 0.65
+              "approval_rate": 0.704370830457787,
+              "profit_musd": 5.49,
+              "profit_pct_of_lent": 1.56
             },
             "chosen": {
-              "approval_rate": 0.0,
-              "profit_musd": 0.0,
-              "profit_pct_of_lent": 0.0
+              "approval_rate": 0.5444674488152749,
+              "profit_musd": 3.7,
+              "profit_pct_of_lent": 1.34
             },
             "proposed": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": 2.76,
-              "profit_pct_of_lent": 0.65
+              "approval_rate": 0.7269151138716357,
+              "profit_musd": 5.64,
+              "profit_pct_of_lent": 1.55
             }
           },
           "2013": {
             "loans": 100422,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.35,
-              "low": 0.3,
-              "high": 1.0,
-              "profit": 23449255.360098895
+              "cutoff": 0.26,
+              "low": 0.21,
+              "high": 0.35,
+              "profit": 26795103.952304635
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1106,29 +1106,29 @@
               "profit_pct_of_lent": 1.77
             },
             "current": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 20.65,
-              "profit_pct_of_lent": 1.9
+              "approval_rate": 0.7315628049630559,
+              "profit_musd": 23.71,
+              "profit_pct_of_lent": 2.47
             },
             "chosen": {
-              "approval_rate": 0.0,
-              "profit_musd": 0.0,
-              "profit_pct_of_lent": 0.0
+              "approval_rate": 0.5918125510346338,
+              "profit_musd": 18.96,
+              "profit_pct_of_lent": 2.39
             },
             "proposed": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 20.65,
-              "profit_pct_of_lent": 1.9
+              "approval_rate": 0.7513592639063154,
+              "profit_musd": 24.31,
+              "profit_pct_of_lent": 2.47
             }
           },
           "2014": {
             "loans": 162570,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.21,
-              "low": 0.2,
+              "cutoff": 0.2,
+              "low": 0.17,
               "high": 0.22,
-              "profit": 4721257.343048569
+              "profit": 17013768.935541276
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1136,19 +1136,19 @@
               "profit_pct_of_lent": -0.18
             },
             "current": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 4.2,
-              "profit_pct_of_lent": 0.25
+              "approval_rate": 0.7017161837977487,
+              "profit_musd": 16.6,
+              "profit_pct_of_lent": 1.12
             },
             "chosen": {
-              "approval_rate": 0.0,
-              "profit_musd": 0.0,
-              "profit_pct_of_lent": 0.0
+              "approval_rate": 0.5649996924401797,
+              "profit_musd": 14.18,
+              "profit_pct_of_lent": 1.16
             },
             "proposed": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": 4.2,
-              "profit_pct_of_lent": 0.25
+              "approval_rate": 0.7215476410161776,
+              "profit_musd": 16.8,
+              "profit_pct_of_lent": 1.11
             }
           },
           "2015": {
@@ -1166,80 +1166,80 @@
               "profit_pct_of_lent": -2.57
             },
             "current": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": -52.95,
-              "profit_pct_of_lent": -1.77
+              "approval_rate": 0.7137544893051244,
+              "profit_musd": -35.39,
+              "profit_pct_of_lent": -1.34
             },
             "chosen": {
-              "approval_rate": 0.0,
-              "profit_musd": 0.0,
-              "profit_pct_of_lent": 0.0
+              "approval_rate": 0.582710922298383,
+              "profit_musd": -26.67,
+              "profit_pct_of_lent": -1.21
             },
             "proposed": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": -52.95,
-              "profit_pct_of_lent": -1.77
+              "approval_rate": 0.7326086879751954,
+              "profit_musd": -37.08,
+              "profit_pct_of_lent": -1.37
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.43,
+            "cutoff": 0.25,
             "cutoff_result": {
-              "approval_rate": 0.9961761367031129,
-              "profit_musd": 22.68,
-              "profit_pct_of_lent": 1.79
+              "approval_rate": 0.871870705622274,
+              "profit_musd": 26.52,
+              "profit_pct_of_lent": 2.37
             },
             "rate_aware": {
-              "approval_rate": 0.6181016112007329,
-              "profit_musd": 26.68,
-              "profit_pct_of_lent": 3.51
+              "approval_rate": 0.6606620063332735,
+              "profit_musd": 32.89,
+              "profit_pct_of_lent": 4.03
             }
           },
           "2014": {
-            "cutoff": 0.36,
+            "cutoff": 0.26,
             "cutoff_result": {
-              "approval_rate": 0.9704558036538107,
-              "profit_musd": -0.69,
-              "profit_pct_of_lent": -0.03
+              "approval_rate": 0.8638986282832011,
+              "profit_musd": 13.35,
+              "profit_pct_of_lent": 0.75
             },
             "rate_aware": {
-              "approval_rate": 0.4450698160792274,
-              "profit_musd": 18.72,
-              "profit_pct_of_lent": 2.15
+              "approval_rate": 0.4980562219351664,
+              "profit_musd": 30.63,
+              "profit_pct_of_lent": 3.05
             }
           },
           "2015": {
-            "cutoff": 0.27,
+            "cutoff": 0.23,
             "cutoff_result": {
-              "approval_rate": 0.8790244832664131,
-              "profit_musd": -60.76,
-              "profit_pct_of_lent": -1.92
+              "approval_rate": 0.8177439233260233,
+              "profit_musd": -47.07,
+              "profit_pct_of_lent": -1.57
             },
             "rate_aware": {
-              "approval_rate": 0.23725072658763371,
-              "profit_musd": 1.78,
-              "profit_pct_of_lent": 0.23
+              "approval_rate": 0.3408870195957948,
+              "profit_musd": -1.45,
+              "profit_pct_of_lent": -0.12
             }
           }
         }
       },
       "60": {
         "chosen": {
-          "cutoff": 0.39,
-          "low": 0.36,
-          "high": 0.41,
-          "profit": 58717827.97754611
+          "cutoff": 0.31,
+          "low": 0.29,
+          "high": 0.34,
+          "profit": 71585645.18877646
         },
         "by_year": {
           "2012": {
             "loans": 9897,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.59,
-              "low": 0.48,
-              "high": 1.0,
-              "profit": 9137730.09903709
+              "cutoff": 0.41,
+              "low": 0.38,
+              "high": 0.47,
+              "profit": 11339480.229846656
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1247,29 +1247,29 @@
               "profit_pct_of_lent": 4.32
             },
             "current": {
-              "approval_rate": 0.26028089319995956,
-              "profit_musd": 1.7,
-              "profit_pct_of_lent": 3.27
+              "approval_rate": 0.22158229766595938,
+              "profit_musd": 3.09,
+              "profit_pct_of_lent": 6.88
             },
             "chosen": {
-              "approval_rate": 0.6072547236536324,
-              "profit_musd": 6.42,
-              "profit_pct_of_lent": 5.23
+              "approval_rate": 0.536425179347277,
+              "profit_musd": 8.3,
+              "profit_pct_of_lent": 7.49
             },
             "proposed": {
-              "approval_rate": 0.6378700616348388,
-              "profit_musd": 6.83,
-              "profit_pct_of_lent": 5.27
+              "approval_rate": 0.5943215115691624,
+              "profit_musd": 9.24,
+              "profit_pct_of_lent": 7.5
             }
           },
           "2013": {
             "loans": 34392,
             "unfinished": 0.0003,
             "best": {
-              "cutoff": 0.59,
-              "low": 0.51,
+              "cutoff": 0.45,
+              "low": 0.39,
               "high": 1.0,
-              "profit": 43601404.29240167
+              "profit": 44347954.732615866
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1277,29 +1277,29 @@
               "profit_pct_of_lent": 6.12
             },
             "current": {
-              "approval_rate": 0.23709002093510118,
-              "profit_musd": 10.53,
-              "profit_pct_of_lent": 6.25
+              "approval_rate": 0.2786113049546406,
+              "profit_musd": 14.1,
+              "profit_pct_of_lent": 7.23
             },
             "chosen": {
-              "approval_rate": 0.6564026517794836,
-              "profit_musd": 31.64,
-              "profit_pct_of_lent": 6.86
+              "approval_rate": 0.6385496627122587,
+              "profit_musd": 35.69,
+              "profit_pct_of_lent": 7.9
             },
             "proposed": {
-              "approval_rate": 0.6776866713189114,
-              "profit_musd": 32.4,
-              "profit_pct_of_lent": 6.8
+              "approval_rate": 0.6937078390323331,
+              "profit_musd": 37.85,
+              "profit_pct_of_lent": 7.71
             }
           },
           "2014": {
             "loans": 73059,
             "unfinished": 0.1715,
             "best": {
-              "cutoff": 0.48,
-              "low": 0.43,
-              "high": 0.52,
-              "profit": 42010793.568927646
+              "cutoff": 0.36,
+              "low": 0.32,
+              "high": 0.41,
+              "profit": 46983420.27988734
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1307,29 +1307,29 @@
               "profit_pct_of_lent": 2.17
             },
             "current": {
-              "approval_rate": 0.20594314184426285,
-              "profit_musd": 13.53,
-              "profit_pct_of_lent": 4.32
+              "approval_rate": 0.27663942840717776,
+              "profit_musd": 20.16,
+              "profit_pct_of_lent": 4.83
             },
             "chosen": {
-              "approval_rate": 0.607043622277885,
-              "profit_musd": 38.09,
-              "profit_pct_of_lent": 4.21
+              "approval_rate": 0.6263841552717666,
+              "profit_musd": 44.01,
+              "profit_pct_of_lent": 4.73
             },
             "proposed": {
-              "approval_rate": 0.6328720623058076,
-              "profit_musd": 38.89,
-              "profit_pct_of_lent": 4.13
+              "approval_rate": 0.680819611546832,
+              "profit_musd": 46.13,
+              "profit_pct_of_lent": 4.57
             }
           },
           "2015": {
             "loans": 137922,
             "unfinished": 0.3292,
             "best": {
-              "cutoff": 0.0,
-              "low": 0.0,
-              "high": 0.04,
-              "profit": 0.0
+              "cutoff": 0.22,
+              "low": 0.22,
+              "high": 0.22,
+              "profit": 1023549.0583658735
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1337,60 +1337,60 @@
               "profit_pct_of_lent": -3.41
             },
             "current": {
-              "approval_rate": 0.26007453488203475,
-              "profit_musd": -2.49,
-              "profit_pct_of_lent": -0.33
+              "approval_rate": 0.35116225112744887,
+              "profit_musd": -0.43,
+              "profit_pct_of_lent": -0.04
             },
             "chosen": {
-              "approval_rate": 0.5958585287336321,
-              "profit_musd": -11.01,
-              "profit_pct_of_lent": -0.65
+              "approval_rate": 0.6475544148141703,
+              "profit_musd": -8.11,
+              "profit_pct_of_lent": -0.44
             },
             "proposed": {
-              "approval_rate": 0.6192630617305434,
-              "profit_musd": -12.83,
-              "profit_pct_of_lent": -0.73
+              "approval_rate": 0.6932324067226403,
+              "profit_musd": -12.53,
+              "profit_pct_of_lent": -0.64
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.59,
+            "cutoff": 0.41,
             "cutoff_result": {
-              "approval_rate": 0.9939811584089323,
-              "profit_musd": 43.6,
-              "profit_pct_of_lent": 6.17
+              "approval_rate": 0.8698243777622703,
+              "profit_musd": 43.21,
+              "profit_pct_of_lent": 7.0
             },
             "rate_aware": {
-              "approval_rate": 0.7999825540823448,
-              "profit_musd": 41.96,
-              "profit_pct_of_lent": 7.19
+              "approval_rate": 0.8125436147941382,
+              "profit_musd": 44.78,
+              "profit_pct_of_lent": 7.67
             }
           },
           "2014": {
-            "cutoff": 0.59,
+            "cutoff": 0.44,
             "cutoff_result": {
-              "approval_rate": 0.9941690962099126,
-              "profit_musd": 32.45,
-              "profit_pct_of_lent": 2.24
+              "approval_rate": 0.9228979318085383,
+              "profit_musd": 41.16,
+              "profit_pct_of_lent": 3.05
             },
             "rate_aware": {
-              "approval_rate": 0.6858703239847247,
-              "profit_musd": 42.86,
-              "profit_pct_of_lent": 4.1
+              "approval_rate": 0.7576889910893935,
+              "profit_musd": 47.84,
+              "profit_pct_of_lent": 4.22
             }
           },
           "2015": {
-            "cutoff": 0.51,
+            "cutoff": 0.4,
             "cutoff_result": {
-              "approval_rate": 0.8685923928017285,
-              "profit_musd": -51.07,
-              "profit_pct_of_lent": -2.09
+              "approval_rate": 0.8468699699830339,
+              "profit_musd": -37.77,
+              "profit_pct_of_lent": -1.59
             },
             "rate_aware": {
-              "approval_rate": 0.5455692347848784,
-              "profit_musd": -8.37,
-              "profit_pct_of_lent": -0.52
+              "approval_rate": 0.6557909543075071,
+              "profit_musd": -11.7,
+              "profit_pct_of_lent": -0.62
             }
           }
         }
@@ -1410,10 +1410,10 @@
             "loans": 43470,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.0,
-              "low": 0.0,
-              "high": 0.03,
-              "profit": 0.0
+              "cutoff": 0.21,
+              "low": 0.2,
+              "high": 0.23,
+              "profit": 982483.850278248
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1421,9 +1421,9 @@
               "profit_pct_of_lent": -0.54
             },
             "current": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": -3.07,
-              "profit_pct_of_lent": -0.72
+              "approval_rate": 0.704370830457787,
+              "profit_musd": 0.68,
+              "profit_pct_of_lent": 0.19
             },
             "chosen": {
               "approval_rate": 0.0,
@@ -1431,19 +1431,19 @@
               "profit_pct_of_lent": 0.0
             },
             "proposed": {
-              "approval_rate": 0.8818955601564297,
-              "profit_musd": -3.07,
-              "profit_pct_of_lent": -0.72
+              "approval_rate": 0.7269151138716357,
+              "profit_musd": 0.67,
+              "profit_pct_of_lent": 0.19
             }
           },
           "2013": {
             "loans": 100422,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.35,
-              "low": 0.32,
-              "high": 0.36,
-              "profit": 6882962.207188982
+              "cutoff": 0.23,
+              "low": 0.2,
+              "high": 0.27,
+              "profit": 11655527.762520356
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1451,9 +1451,9 @@
               "profit_pct_of_lent": 0.43
             },
             "current": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 6.05,
-              "profit_pct_of_lent": 0.56
+              "approval_rate": 0.7315628049630559,
+              "profit_musd": 10.78,
+              "profit_pct_of_lent": 1.12
             },
             "chosen": {
               "approval_rate": 0.0,
@@ -1461,9 +1461,9 @@
               "profit_pct_of_lent": 0.0
             },
             "proposed": {
-              "approval_rate": 0.8447551333373166,
-              "profit_musd": 6.05,
-              "profit_pct_of_lent": 0.56
+              "approval_rate": 0.7513592639063154,
+              "profit_musd": 11.07,
+              "profit_pct_of_lent": 1.13
             }
           },
           "2014": {
@@ -1481,9 +1481,9 @@
               "profit_pct_of_lent": -1.5
             },
             "current": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": -18.38,
-              "profit_pct_of_lent": -1.08
+              "approval_rate": 0.7017161837977487,
+              "profit_musd": -2.99,
+              "profit_pct_of_lent": -0.2
             },
             "chosen": {
               "approval_rate": 0.0,
@@ -1491,9 +1491,9 @@
               "profit_pct_of_lent": 0.0
             },
             "proposed": {
-              "approval_rate": 0.8307621332349142,
-              "profit_musd": -18.38,
-              "profit_pct_of_lent": -1.08
+              "approval_rate": 0.7215476410161776,
+              "profit_musd": -3.26,
+              "profit_pct_of_lent": -0.21
             }
           },
           "2015": {
@@ -1511,9 +1511,9 @@
               "profit_pct_of_lent": -3.88
             },
             "current": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": -92.46,
-              "profit_pct_of_lent": -3.09
+              "approval_rate": 0.7137544893051244,
+              "profit_musd": -70.3,
+              "profit_pct_of_lent": -2.66
             },
             "chosen": {
               "approval_rate": 0.0,
@@ -1521,70 +1521,70 @@
               "profit_pct_of_lent": 0.0
             },
             "proposed": {
-              "approval_rate": 0.8281050806397503,
-              "profit_musd": -92.46,
-              "profit_pct_of_lent": -3.09
+              "approval_rate": 0.7326086879751954,
+              "profit_musd": -72.83,
+              "profit_pct_of_lent": -2.69
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.0,
+            "cutoff": 0.21,
             "cutoff_result": {
-              "approval_rate": 0.0,
-              "profit_musd": 0.0,
-              "profit_pct_of_lent": 0.0
+              "approval_rate": 0.7984007488398956,
+              "profit_musd": 11.57,
+              "profit_pct_of_lent": 1.12
             },
             "rate_aware": {
-              "approval_rate": 0.48840891438131084,
-              "profit_musd": 16.11,
-              "profit_pct_of_lent": 2.74
+              "approval_rate": 0.5529963553802951,
+              "profit_musd": 22.68,
+              "profit_pct_of_lent": 3.36
             }
           },
           "2014": {
-            "cutoff": 0.35,
+            "cutoff": 0.23,
             "cutoff_result": {
-              "approval_rate": 0.9651903795288184,
-              "profit_musd": -26.5,
-              "profit_pct_of_lent": -1.35
+              "approval_rate": 0.8123269976010334,
+              "profit_musd": -6.28,
+              "profit_pct_of_lent": -0.37
             },
             "rate_aware": {
-              "approval_rate": 0.3078304730270037,
-              "profit_musd": 9.27,
-              "profit_pct_of_lent": 1.59
+              "approval_rate": 0.38725472104324293,
+              "profit_musd": 19.12,
+              "profit_pct_of_lent": 2.48
             }
           },
           "2015": {
-            "cutoff": 0.0,
+            "cutoff": 0.2,
             "cutoff_result": {
-              "approval_rate": 0.0,
-              "profit_musd": 0.0,
-              "profit_pct_of_lent": 0.0
+              "approval_rate": 0.756216164676717,
+              "profit_musd": -76.59,
+              "profit_pct_of_lent": -2.75
             },
             "rate_aware": {
-              "approval_rate": 0.12137103466785322,
-              "profit_musd": -1.15,
-              "profit_pct_of_lent": -0.32
+              "approval_rate": 0.2333732382677727,
+              "profit_musd": -6.64,
+              "profit_pct_of_lent": -0.82
             }
           }
         }
       },
       "60": {
         "chosen": {
-          "cutoff": 0.32,
-          "low": 0.32,
-          "high": 0.32,
-          "profit": 4798795.241695077
+          "cutoff": 0.25,
+          "low": 0.25,
+          "high": 0.27,
+          "profit": 12370923.778839324
         },
         "by_year": {
           "2012": {
             "loans": 9897,
             "unfinished": 0.0,
             "best": {
-              "cutoff": 0.5,
-              "low": 0.47,
-              "high": 0.54,
-              "profit": 5242978.530122479
+              "cutoff": 0.4,
+              "low": 0.37,
+              "high": 0.43,
+              "profit": 7923832.501504765
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1592,29 +1592,29 @@
               "profit_pct_of_lent": 2.31
             },
             "current": {
-              "approval_rate": 0.26028089319995956,
-              "profit_musd": 0.64,
-              "profit_pct_of_lent": 1.22
+              "approval_rate": 0.22158229766595938,
+              "profit_musd": 2.16,
+              "profit_pct_of_lent": 4.8
             },
             "chosen": {
-              "approval_rate": 0.4260887137516419,
-              "profit_musd": 1.99,
-              "profit_pct_of_lent": 2.35
+              "approval_rate": 0.37566939476609074,
+              "profit_musd": 4.13,
+              "profit_pct_of_lent": 5.37
             },
             "proposed": {
-              "approval_rate": 0.6378700616348388,
-              "profit_musd": 4.21,
-              "profit_pct_of_lent": 3.25
+              "approval_rate": 0.5943215115691624,
+              "profit_musd": 6.72,
+              "profit_pct_of_lent": 5.46
             }
           },
           "2013": {
             "loans": 34392,
             "unfinished": 0.0003,
             "best": {
-              "cutoff": 0.55,
-              "low": 0.5,
-              "high": 1.0,
-              "profit": 29545163.256773774
+              "cutoff": 0.43,
+              "low": 0.37,
+              "high": 0.54,
+              "profit": 30986426.490206853
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1622,29 +1622,29 @@
               "profit_pct_of_lent": 4.1
             },
             "current": {
-              "approval_rate": 0.23709002093510118,
-              "profit_musd": 7.03,
-              "profit_pct_of_lent": 4.17
+              "approval_rate": 0.2786113049546406,
+              "profit_musd": 10.02,
+              "profit_pct_of_lent": 5.14
             },
             "chosen": {
-              "approval_rate": 0.4691498022795999,
-              "profit_musd": 16.4,
-              "profit_pct_of_lent": 4.97
+              "approval_rate": 0.46650383810188417,
+              "profit_musd": 20.22,
+              "profit_pct_of_lent": 6.14
             },
             "proposed": {
-              "approval_rate": 0.6776866713189114,
-              "profit_musd": 22.6,
-              "profit_pct_of_lent": 4.74
+              "approval_rate": 0.6937078390323331,
+              "profit_musd": 27.74,
+              "profit_pct_of_lent": 5.65
             }
           },
           "2014": {
             "loans": 73059,
             "unfinished": 0.1715,
             "best": {
-              "cutoff": 0.4,
-              "low": 0.37,
-              "high": 0.45,
-              "profit": 19788199.488289054
+              "cutoff": 0.33,
+              "low": 0.31,
+              "high": 0.35,
+              "profit": 25649380.398984436
             },
             "approve_all": {
               "approval_rate": 1.0,
@@ -1652,19 +1652,19 @@
               "profit_pct_of_lent": 0.17
             },
             "current": {
-              "approval_rate": 0.20594314184426285,
-              "profit_musd": 7.1,
-              "profit_pct_of_lent": 2.27
+              "approval_rate": 0.27663942840717776,
+              "profit_musd": 11.55,
+              "profit_pct_of_lent": 2.77
             },
             "chosen": {
-              "approval_rate": 0.40616488043909715,
-              "profit_musd": 15.56,
-              "profit_pct_of_lent": 2.54
+              "approval_rate": 0.4559602513037408,
+              "profit_musd": 20.56,
+              "profit_pct_of_lent": 3.01
             },
             "proposed": {
-              "approval_rate": 0.6328720623058076,
-              "profit_musd": 19.79,
-              "profit_pct_of_lent": 2.1
+              "approval_rate": 0.680819611546832,
+              "profit_musd": 25.65,
+              "profit_pct_of_lent": 2.54
             }
           },
           "2015": {
@@ -1673,7 +1673,7 @@
             "best": {
               "cutoff": 0.0,
               "low": 0.0,
-              "high": 0.04,
+              "high": 0.03,
               "profit": 0.0
             },
             "approve_all": {
@@ -1682,60 +1682,60 @@
               "profit_pct_of_lent": -5.31
             },
             "current": {
-              "approval_rate": 0.26007453488203475,
-              "profit_musd": -17.46,
-              "profit_pct_of_lent": -2.31
+              "approval_rate": 0.35116225112744887,
+              "profit_musd": -20.48,
+              "profit_pct_of_lent": -2.03
             },
             "chosen": {
-              "approval_rate": 0.4327735966705819,
-              "profit_musd": -27.17,
-              "profit_pct_of_lent": -2.18
+              "approval_rate": 0.5068081959368339,
+              "profit_musd": -28.4,
+              "profit_pct_of_lent": -1.97
             },
             "proposed": {
-              "approval_rate": 0.6192630617305434,
-              "profit_musd": -47.15,
-              "profit_pct_of_lent": -2.68
+              "approval_rate": 0.6932324067226403,
+              "profit_musd": -50.51,
+              "profit_pct_of_lent": -2.57
             }
           }
         },
         "chosen_on_earlier_years": {
           "2013": {
-            "cutoff": 0.5,
+            "cutoff": 0.4,
             "cutoff_result": {
-              "approval_rate": 0.8820365201209583,
-              "profit_musd": 28.67,
-              "profit_pct_of_lent": 4.57
+              "approval_rate": 0.8527855315189579,
+              "profit_musd": 30.75,
+              "profit_pct_of_lent": 5.08
             },
             "rate_aware": {
-              "approval_rate": 0.6253779948825309,
-              "profit_musd": 29.16,
-              "profit_pct_of_lent": 6.27
+              "approval_rate": 0.7243254245173296,
+              "profit_musd": 33.17,
+              "profit_pct_of_lent": 6.33
             }
           },
           "2014": {
-            "cutoff": 0.55,
+            "cutoff": 0.42,
             "cutoff_result": {
-              "approval_rate": 0.960319741578724,
-              "profit_musd": 8.02,
-              "profit_pct_of_lent": 0.57
+              "approval_rate": 0.8895960798806444,
+              "profit_musd": 17.6,
+              "profit_pct_of_lent": 1.35
             },
             "rate_aware": {
-              "approval_rate": 0.508698449198593,
-              "profit_musd": 22.96,
-              "profit_pct_of_lent": 2.89
+              "approval_rate": 0.6351578860920626,
+              "profit_musd": 29.68,
+              "profit_pct_of_lent": 3.08
             }
           },
           "2015": {
-            "cutoff": 0.48,
+            "cutoff": 0.35,
             "cutoff_result": {
-              "approval_rate": 0.8022360464610432,
-              "profit_musd": -82.0,
-              "profit_pct_of_lent": -3.62
+              "approval_rate": 0.7399182146430591,
+              "profit_musd": -59.31,
+              "profit_pct_of_lent": -2.84
             },
             "rate_aware": {
-              "approval_rate": 0.32648888502196893,
-              "profit_musd": -12.41,
-              "profit_pct_of_lent": -1.24
+              "approval_rate": 0.4826206116500631,
+              "profit_musd": -20.98,
+              "profit_pct_of_lent": -1.48
             }
           }
         }

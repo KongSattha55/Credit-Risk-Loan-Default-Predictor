@@ -265,13 +265,15 @@ The "After" column used one max-F1 threshold, since replaced by profit-based cut
 
 **Done when:** a fresh clone passes CI, the API starts, and risk tier and decision never contradict each other. A "High" loan just under the cutoff now says so explicitly.
 
-### Phase 2: make the results trustworthy (one retrain)
+### Phase 2: make the results trustworthy (one retrain) - done, with one open point
 
-- [ ] Decide how to handle unfinished loans (5.4). **Do this first; it changes every number.**
-- [ ] Separate tuning, calibration and test periods (5.7)
-- [ ] Fix early stopping (5.2)
-- [ ] Fix credit history, medians, caps and the sparse features (5.8, 5.9, 5.10, 5.12, 5.13)
-- [ ] Rerun the model comparison fairly (5.16)
+Results and limits are in [RETRAIN.md](RETRAIN.md). Open point: the served model does not reach the unserved `train.py` model's AUC on the 2017+ loans (0.706 against 0.710). That test only holds loans that resolved early, so it does not settle which is better.
+
+- [x] Decide how to handle unfinished loans (5.4): fit on finished loans of both terms
+- [x] Keep training, calibration and test loans apart (5.7); the calibration loans still choose the tree count
+- [x] Fix early stopping (5.2)
+- [x] Fix credit history, medians, caps and the sparse features (5.8, 5.9, 5.10, 5.12, 5.13)
+- [x] Rerun the model comparison fairly (5.16)
 
 **Done when:** one command rebuilds everything, and the served model is at least as good as the `train.py` model on the same test data.
 
@@ -290,7 +292,9 @@ The "After" column used one max-F1 threshold, since replaced by profit-based cut
 
 ---
 
-## 7. Decision needed before Phase 2
+## 7. Decision needed before Phase 2 (settled)
+
+The retrain uses finished loans of both terms. The original recommendation is kept below.
 
 **How should unfinished loans be handled?** I recommend the simplest option: use only 36-month loans old enough to have finished. It is easy to explain and removes most of the bias. The cost is less data and no 60-month loans. Reported scores will change, and may go down, but they will mean something.
 

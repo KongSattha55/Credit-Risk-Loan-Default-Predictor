@@ -2,22 +2,27 @@
 Data cleaning pipeline for LendingClub Loan Default Predictor.
 Input:  data/raw/archive/accepted_2007_to_2018Q4.csv.gz
 Output: data/processed/loans_cleaned.parquet
+        mlruns/artifacts/preprocessing.json  (caps and medians, also used when serving)
 """
 
 import gzip
+import json
 import pandas as pd
 import numpy as np
 from pathlib import Path
 
 try:
-    from src.leakage import LEAKAGE_COLS
+    from src.leakage import LEAKAGE_COLS, TARGET
+    from src.splits import finished_split_masks
 except ModuleNotFoundError:  # Allows `python src/data_cleaning.py`.
-    from leakage import LEAKAGE_COLS
+    from leakage import LEAKAGE_COLS, TARGET
+    from splits import finished_split_masks
 
 # ── Paths ──────────────────────────────────────────────────────────────────────
 BASE = Path(__file__).resolve().parents[1]
 RAW  = BASE / "data/raw/archive/accepted_2007_to_2018Q4.csv.gz"
 OUT  = BASE / "data/processed/loans_cleaned.parquet"
+PREP_OUT = BASE / "mlruns/artifacts/preprocessing.json"
 OUT.parent.mkdir(parents=True, exist_ok=True)
 
 
@@ -107,16 +112,42 @@ def parse_pct(s):
 
 
 def months_since(series, reference_date):
-    """Convert month-year string (e.g. 'Jan-2015') to months since reference."""
+    """Convert month-year string (e.g. 'Jan-2015') to months before the reference (a date or a column of dates)."""
     dt = pd.to_datetime(series, format="%b-%Y", errors="coerce")
     return ((reference_date - dt) / pd.Timedelta(days=30.44)).round().astype("Int64")
+
+
+def fit_preprocessing(df, fit_mask):
+    """Caps and medians learned from training rows only."""
+    fit = df.loc[np.asarray(fit_mask, dtype=bool)]
+    caps = {"dti": 100.0, "revol_util": 100.0}
+    for col in ("annual_inc", "revol_bal"):
+        caps[col] = float(fit[col].quantile(0.99))
+    numeric = [c for c in df.select_dtypes(include="number").columns if c != TARGET]
+    # Fields nobody reported during training have no median; 0 stands in.
+    medians = fit[numeric].astype("float64").median().fillna(0.0)
+    return {"caps": caps, "medians": {c: float(v) for c, v in medians.items()}}
+
+
+def apply_preprocessing(df, prep):
+    """Cap outliers, then fill gaps: training medians for numbers, 'Unknown' for text."""
+    df = df.copy()
+    for col, cap in prep["caps"].items():
+        df[col] = df[col].clip(lower=0, upper=cap)
+    numeric = [c for c in prep["medians"] if c in df.columns]
+    df[numeric] = df[numeric].astype("float64").fillna(prep["medians"])
+    text = df.select_dtypes(include=["object", "string"]).columns
+    df[text] = df[text].fillna("Unknown")
+    return df
 
 
 # ── 4. MAIN PIPELINE ──────────────────────────────────────────────────────────
 def load_and_clean():
     print("Loading raw data …")
     with gzip.open(RAW, "rt") as f:
-        df = pd.read_csv(f, low_memory=False)
+        # Skip columns that are dropped anyway: far less memory.
+        df = pd.read_csv(f, low_memory=False,
+                         usecols=lambda c: c not in COLS_TO_DROP or c == "loan_status")
     print(f"  Raw shape: {df.shape}")
 
     # ── 4.1 Filter to labelled statuses only ──────────────────────────────────
@@ -138,39 +169,20 @@ def load_and_clean():
 
     # Date features: issue_d is preserved for time-based splitting only.
     # It is explicitly excluded from model features downstream.
-    reference_date = pd.Timestamp("2019-01-01")   # ~end of dataset
     if "issue_d" in df.columns:
         df["issue_d"] = pd.to_datetime(df["issue_d"], format="%b-%Y", errors="coerce")
     if "earliest_cr_line" in df.columns:
-        df["cr_history_months"] = months_since(df["earliest_cr_line"], reference_date)
+        df["cr_history_months"] = months_since(df["earliest_cr_line"], df["issue_d"])
         df = df.drop(columns=["earliest_cr_line"])
 
-    # ── 4.4 Outlier capping (99th percentile for skewed numerics) ─────────────
-    CLIP_COLS = {
-        "annual_inc": (0, None),    # cap at 99th pct below
-        "dti":        (0, 100),     # DTI > 100 is data error
-        "revol_util": (0, 100),     # percentage can't exceed 100
-        "revol_bal":  (0, None),
-    }
-    for col, (lo, hi) in CLIP_COLS.items():
-        if col not in df.columns:
-            continue
-        if hi is None:
-            hi = df[col].quantile(0.99)
-        df[col] = df[col].clip(lower=lo, upper=hi)
+    # ── 4.4 Outlier caps and missing values, learned from training rows ───────
+    train_mask, _, _ = finished_split_masks(df["issue_d"], df["term"])
+    prep = fit_preprocessing(df, train_mask)
+    df = apply_preprocessing(df, prep)
+    PREP_OUT.parent.mkdir(parents=True, exist_ok=True)
+    PREP_OUT.write_text(json.dumps(prep, indent=2) + "\n")
 
-    # ── 4.5 Missing value imputation ─────────────────────────────────────────
-    num_cols = df.select_dtypes(include="number").columns.tolist()
-    cat_cols = df.select_dtypes(include=["object"]).columns.tolist()
-
-    # Numeric → median (issue_d left untouched — it's a datetime)
-    medians = {col: df[col].median() for col in num_cols if df[col].isna().any()}
-    df = df.fillna(medians)
-
-    # Categorical → "Unknown"
-    df[cat_cols] = df[cat_cols].fillna("Unknown")
-
-    # ── 4.6 Basic dtype cleanup ───────────────────────────────────────────────
+    # ── 4.5 Basic dtype cleanup ───────────────────────────────────────────────
     # Downcast float64 to float32 to save memory
     for col in df.select_dtypes("float64").columns:
         df[col] = df[col].astype("float32")

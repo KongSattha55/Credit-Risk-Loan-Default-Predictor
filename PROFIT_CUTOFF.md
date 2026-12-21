@@ -1,5 +1,17 @@
 # Approval cutoff by profit
 
+> **Update after the [retrain](RETRAIN.md).** The new model's cutoffs are **0.19 for 36 months and 0.33 for 60 months**. The rest of this page explains the method using the previous model (0.24 and 0.40).
+>
+> | Loans issued 2013–2015, 5% funding | Previous model | New model |
+> |---|---:|---:|
+> | Estimated profit | $170.3M | **$213.1M** |
+> | 36-month loans | $48.6M | $73.1M |
+> | 60-month loans | $121.7M | $140.0M |
+> | Amount lent | $9.0B | $8.7B |
+> | Loans approved | 77% | 72% |
+>
+> The best cutoffs at 5% were 0.20 and 0.35. The served ones give up under 0.5% of that profit and do better if funding costs 6% or servicing costs 2%. At 6% funding the new cutoffs still earn $76M; at 7% they lose $62M. 36-month loans issued in 2015 still lose $1.3M.
+
 **The 3-year cutoff stays at 0.24 and the 5-year cutoff rises from 0.24 to 0.40.** On loans issued 2013–2015, at a 5% funding cost, this raises estimated profit from $95M to $170M. The API and dashboard use these cutoffs.
 
 | Loans issued 2013–2015 | Before (0.24 for all) | Now (0.24 / 0.40) |

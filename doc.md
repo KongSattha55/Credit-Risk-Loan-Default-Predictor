@@ -6,6 +6,8 @@ editor_options:
 
 # Credit Risk / Loan Default Predictor — Project Documentation
 
+> **The served model was retrained on 2026-12-21.** The overview table and the API section are current. Detailed results in sections 5 to 20 describe the previous model unless they say otherwise. See `RETRAIN.md` for current results and `PROJECT_GUIDE.md` for a shorter explanation of each step.
+
 ## 1. Project Overview
 
 This project builds a credit-risk model that predicts whether a LendingClub loan will default.
@@ -24,17 +26,16 @@ It includes a full workflow: raw data cleaning, feature engineering, leakage pre
 | Business use case | Rank loan applications by default risk at origination for approval, pricing, and review decisions |
 | Python version | 3.12 in CI, 3.14 locally |
 | Key libraries | LightGBM 4.6, scikit-learn 1.8, MLflow 3.11, FastAPI, Streamlit, Optuna, SHAP |
-| Time-based split | Train \< 2016-01-01, Val 2016, Test ≥ 2017-01-01 |
+| Split | Train and calibrate on finished loans only, Test ≥ 2017-01-01 |
 | Comparison model (not served) | `src/train.py --model lightgbm` → `mlruns/artifacts/lightgbm_model.pkl` |
 | Train val ROC-AUC | 0.7226 |
 | Train test ROC-AUC | 0.7105 · PR-AUC 0.4483 · F1 0.4962 · Brier 0.2112 |
 | **Tuned model** ✅ leakage-free | `src/tune_lightgbm.py` → `mlruns/artifacts/lightgbm_tuned.txt` |
-| Tuned val ROC-AUC | 0.7203 · PR-AUC 0.4448 |
-| Tuned test ROC-AUC (raw) | 0.7011 · PR-AUC 0.4350 · F1 0.4908 · Brier 0.1826 |
+| Tuned test ROC-AUC (raw) | 0.7062 · PR-AUC 0.4418 · Brier 0.1870 |
 | **Production model** ✅ | `src/calibrate.py` → `models/lightgbm_calibrated_sigmoid.pkl` + `models/serving_bundle.json` |
-| Production cutoffs | 36 months: PD ≥ 0.2409; 60 months: PD ≥ 0.40 (by profit, 5% funding cost, see `PROFIT_CUTOFF.md`) |
-| Calibrated test (sigmoid) | ROC-AUC 0.7011 · PR-AUC 0.4350 · Brier **0.1754** · LogLoss 0.5269 |
-| Test suite | **230 tests passing** with local data; 227 passed, 3 skipped on a clean clone |
+| Production cutoffs | 36 months: PD ≥ 0.19; 60 months: PD ≥ 0.33 (by profit, 5% funding cost, see `PROFIT_CUTOFF.md`) |
+| Calibrated test (sigmoid) | ROC-AUC 0.7062 · PR-AUC 0.4418 · Brier 0.1828 · LogLoss 0.5500 |
+| Test suite | **289 tests passing** with local data; 286 passed, 3 skipped on a clean copy |
 
 ## 2. Problem Statement
 
@@ -1042,13 +1043,13 @@ The API returns:
 {
   "default_probability": 0.123456,
   "prediction": 0,
-  "threshold": 0.2409,
+  "threshold": 0.19,
   "risk_label": "Medium",
   "model_version": "mlflow_run_id"
 }
 ```
 
-`threshold` is the cutoff for the loan's term: 0.2409 for 36 months and 0.40 for 60. `prediction` is 1 when the probability is at or above it. A 60-month loan can therefore be within the cutoff and still carry a High or Very High `risk_label`. `/model-info` lists both under `thresholds`.
+`threshold` is the cutoff for the loan's term: 0.19 for 36 months and 0.33 for 60. `prediction` is 1 when the probability is at or above it. A 60-month loan can therefore be within the cutoff and still carry a High or Very High `risk_label`. `/model-info` lists both under `thresholds`.
 
 `default_probability` is calibrated with sigmoid/Platt scaling via `models/lightgbm_calibrated_sigmoid.pkl`.
 

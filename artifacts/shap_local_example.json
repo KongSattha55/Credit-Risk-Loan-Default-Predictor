@@ -1,74 +1,74 @@
 {
-  "model_sha256": "6126eac1b16e1db13f3a28ef72c8b421a1d92cc5720f4b39cf3bb303c0d2cab8",
-  "sample_index": 1894,
-  "actual_default": 1,
-  "predicted_pd": 0.6106437909705014,
+  "model_sha256": "c5b6ddd997280fa01894e85892178497401ccb6b1f4f00cf1dc5d8829b1e9d00",
+  "sample_index": 594,
+  "actual_default": 0,
+  "predicted_pd": 0.5601151302500202,
   "risk_label": "Very High",
-  "base_value": 0.2473894712893907,
-  "raw_shap_base_value": -0.9623354688990966,
+  "base_value": 0.17483441957784168,
+  "raw_shap_base_value": -0.7367634015853842,
   "top_positive_drivers": [
     {
-      "feature": "grade_enc",
-      "value": 7.0,
-      "shap_value": 0.1266900129238941,
-      "explanation": "LendingClub grade is notable (7), which increases predicted default risk."
-    },
-    {
       "feature": "sub_grade_enc",
-      "value": 34.0,
-      "shap_value": 0.10023707022434336,
-      "explanation": "LendingClub sub-grade is notable (34.0), which increases predicted default risk."
+      "value": 32.0,
+      "shap_value": 0.3849851193420201,
+      "explanation": "LendingClub sub-grade is notable (32.0), which increases predicted default risk."
     },
     {
       "feature": "int_rate_x_term",
-      "value": 1856.4000244140625,
-      "shap_value": 0.08993629153460254,
-      "explanation": "Interest rate and term combination is notable (1,856), which increases predicted default risk."
+      "value": 1850.4000244140625,
+      "shap_value": 0.32083049937484487,
+      "explanation": "Interest rate and term combination is notable (1,850), which increases predicted default risk."
     },
     {
-      "feature": "int_rate",
-      "value": 30.940000534057617,
-      "shap_value": 0.04073659060439209,
-      "explanation": "Interest rate is high (30.9), which increases predicted default risk."
+      "feature": "acc_open_past_24mths",
+      "value": 11.0,
+      "shap_value": 0.2989832480000734,
+      "explanation": "Recently opened accounts is high (11.0), which increases predicted default risk."
     },
     {
-      "feature": "fico_dti_score",
-      "value": 18.302827835083008,
-      "shap_value": 0.025381429088864208,
-      "explanation": "Credit score compared with debt burden is weaker compared with debt burden (18.3), which increases predicted default risk."
+      "feature": "state_default_rate",
+      "value": 0.1687188595533371,
+      "shap_value": 0.1261875920718311,
+      "explanation": "State risk pattern is notable (0.169), which increases predicted default risk."
+    },
+    {
+      "feature": "loan_to_income",
+      "value": 0.37981927394866943,
+      "shap_value": 0.12293458484769722,
+      "explanation": "Loan amount compared with income is high (0.38), which increases predicted default risk."
     }
   ],
   "top_negative_drivers": [
     {
-      "feature": "num_tl_op_past_12m",
-      "value": 2.0,
-      "shap_value": -0.0005933700944112028,
-      "explanation": "num tl op past 12m is favorable (2), which reduces predicted default risk."
+      "feature": "annual_inc",
+      "value": 83000.0,
+      "shap_value": -0.04743540009863516,
+      "explanation": "Annual income is high (83,000), which reduces predicted default risk."
     },
     {
-      "feature": "num_bc_tl",
-      "value": 17.0,
-      "shap_value": -0.00017239776971988678,
-      "explanation": "num bc tl is favorable (17.0), which reduces predicted default risk."
+      "feature": "home_ownership_enc",
+      "value": 3.0,
+      "shap_value": -0.04509860071574937,
+      "explanation": "Home ownership is favorable (3), which reduces predicted default risk."
     },
     {
-      "feature": "mo_sin_old_rev_tl_op",
-      "value": 161.0,
-      "shap_value": -0.00017201284973886974,
-      "explanation": "mo sin old rev tl op is favorable (161.0), which reduces predicted default risk."
-    },
-    {
-      "feature": "open_il_12m",
-      "value": 1.0,
-      "shap_value": -0.00013284578608534762,
-      "explanation": "open il 12m is favorable (1), which reduces predicted default risk."
+      "feature": "total_bc_limit",
+      "value": 26200.0,
+      "shap_value": -0.028138058664510582,
+      "explanation": "Total bankcard credit limit is higher (26,200), which reduces predicted default risk."
     },
     {
       "feature": "total_il_high_credit_limit",
-      "value": 44336.0,
-      "shap_value": -0.00010376842484913917,
-      "explanation": "Total installment credit limit is higher (44,336), which reduces predicted default risk."
+      "value": 46822.0,
+      "shap_value": -0.023970804511496597,
+      "explanation": "Total installment credit limit is higher (46,822), which reduces predicted default risk."
+    },
+    {
+      "feature": "emp_length",
+      "value": 10.0,
+      "shap_value": -0.021644777264347017,
+      "explanation": "emp length is favorable (10.0), which reduces predicted default risk."
     }
   ],
-  "plain_english_explanation": "This loan is predicted as higher risk mainly because:\n1. LendingClub grade is notable (7), which increases predicted default risk.\n2. LendingClub sub-grade is notable (34.0), which increases predicted default risk.\n3. Interest rate and term combination is notable (1,856), which increases predicted default risk.\n4. Interest rate is high (30.9), which increases predicted default risk.\n5. Credit score compared with debt burden is weaker compared with debt burden (18.3), which increases predicted default risk.\n\nRisk is partially reduced because:\n1. num tl op past 12m is favorable (2), which reduces predicted default risk.\n2. num bc tl is favorable (17.0), which reduces predicted default risk.\n3. mo sin old rev tl op is favorable (161.0), which reduces predicted default risk.\n4. open il 12m is favorable (1), which reduces predicted default risk.\n5. Total installment credit limit is higher (44,336), which reduces predicted default risk."
+  "plain_english_explanation": "This loan is predicted as higher risk mainly because:\n1. LendingClub sub-grade is notable (32.0), which increases predicted default risk.\n2. Interest rate and term combination is notable (1,850), which increases predicted default risk.\n3. Recently opened accounts is high (11.0), which increases predicted default risk.\n4. State risk pattern is notable (0.169), which increases predicted default risk.\n5. Loan amount compared with income is high (0.38), which increases predicted default risk.\n\nRisk is partially reduced because:\n1. Annual income is high (83,000), which reduces predicted default risk.\n2. Home ownership is favorable (3), which reduces predicted default risk.\n3. Total bankcard credit limit is higher (26,200), which reduces predicted default risk.\n4. Total installment credit limit is higher (46,822), which reduces predicted default risk.\n5. emp length is favorable (10.0), which reduces predicted default risk."
 }

@@ -112,7 +112,7 @@ def predict_single(inputs: dict, feature_columns: list[str]) -> float:
     model = load_calibrated_model()
     maps  = load_encoding_maps()
     eng   = apply_feature_engineering(inputs, maps)
-    row   = {col: [eng.get(col, 0.0)] for col in feature_columns}
+    row   = {col: [eng[col]] for col in feature_columns}
     df    = pd.DataFrame(row).astype("float32")
     return float(model.predict_proba(df)[0, 1])
 
@@ -165,6 +165,7 @@ cutoffs   = {term: cutoff_for(meta, term) for term in TERMS}
 with st.sidebar:
     st.header("Model Info")
     st.metric("Test ROC-AUC",       f"{meta['test_roc_auc']:.4f}")
+    st.caption("Tested on 2017+ loans that defaulted or were repaid early, so default rates are higher than in a normal book.")
     st.metric("Test Avg Precision", f"{meta['test_avg_precision']:.4f}")
     st.metric("Test F1",            f"{meta['test_f1']:.4f}")
     for _term, _cutoff in cutoffs.items():
@@ -879,9 +880,9 @@ with tab_batch:
                 df_in["term"] = batch_terms.astype(int)
                 maps = load_encoding_maps()
                 engineered = [
-                    {col: apply_feature_engineering(row, maps).get(col, 0.0)
-                     for col in features}
-                    for row in df_in.to_dict(orient="records")
+                    {col: eng[col] for col in features}
+                    for eng in (apply_feature_engineering(row, maps)
+                                for row in df_in.to_dict(orient="records"))
                 ]
                 X_batch = pd.DataFrame(engineered).astype("float32")
                 probs   = load_calibrated_model().predict_proba(X_batch)[:, 1]

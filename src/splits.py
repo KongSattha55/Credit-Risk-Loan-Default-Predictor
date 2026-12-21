@@ -4,12 +4,19 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
 import pandas as pd
 
 
 TRAIN_END = pd.Timestamp("2016-01-01")
 VAL_END = pd.Timestamp("2017-01-01")
 SPLIT_STRATEGY = "time_based_issue_d"
+
+# Split of the served model: only loans old enough to have finished.
+FINISHED_SPLIT = "finished_loans_by_term"
+SNAPSHOT = pd.Period("2019-03", freq="M")   # last month with payments in the data
+SETTLE_MONTHS = 6                            # extra time for late loans to resolve
+CALIBRATION_MONTHS = 12
 
 
 @dataclass(frozen=True)
@@ -41,6 +48,40 @@ def time_split_masks(issue_d: pd.Series) -> tuple[pd.Series, pd.Series, pd.Serie
             raise ValueError(f"Time split produced an empty {name} set")
 
     return train_mask, val_mask, test_mask
+
+
+def finished_split_masks(
+    issue_d: pd.Series, term: pd.Series,
+) -> tuple[pd.Series, pd.Series, pd.Series]:
+    """
+    Train / calibration / test masks for the served model.
+
+    A loan has finished when its full term plus SETTLE_MONTHS fits before the
+    snapshot. Newer loans only have an outcome if they defaulted or were repaid
+    early, so they are not used for fitting. For each term, the newest
+    CALIBRATION_MONTHS of finished loans calibrate and older ones train.
+    Test is 2017 onward: never fitted on, but limited to loans that resolved early.
+    """
+    dates = ensure_issue_datetime(issue_d)
+    if not term.isin([36, 60]).all():
+        raise ValueError("term must be 36 or 60 for every loan")
+    age = SNAPSHOT.ordinal - (dates.dt.year * 12 + dates.dt.month - 1 - 1970 * 12)
+    spare = age - term - SETTLE_MONTHS   # months since the loan counted as finished
+    return spare >= CALIBRATION_MONTHS, (spare >= 0) & (spare < CALIBRATION_MONTHS), dates >= VAL_END
+
+
+def split_xy_finished(X: pd.DataFrame, y: pd.Series, issue_d: pd.Series):
+    """Split aligned X/y (with a `term_60` column) using finished_split_masks."""
+    masks = finished_split_masks(issue_d, X["term_60"].map({0: 36, 1: 60}))
+    return (*(X.loc[m].copy() for m in masks), *(y.loc[m].copy() for m in masks))
+
+
+def recency_weights(issue_d: pd.Series, half_life_months: float):
+    """Weights that halve every `half_life_months` before the newest loan; mean 1."""
+    dates = ensure_issue_datetime(issue_d)
+    month = (dates.dt.year * 12 + dates.dt.month).to_numpy()
+    weights = np.exp2((month - month.max()) / half_life_months)
+    return weights / weights.mean()
 
 
 def split_xy_by_issue_date(

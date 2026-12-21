@@ -92,16 +92,16 @@ class PreFitCalibratedClassifier:
         self.classes_    = estimator.classes_
         self._calibrator = None
 
-    def fit(self, X, y) -> "PreFitCalibratedClassifier":
+    def fit(self, X, y, sample_weight=None) -> "PreFitCalibratedClassifier":
         """Fit the calibration layer on pre-scored (X, y)."""
         raw = self.estimator.predict_proba(X)[:, 1]
         y   = np.asarray(y)
         if self.method == "isotonic":
             self._calibrator = IsotonicRegression(out_of_bounds="clip")
-            self._calibrator.fit(raw, y)
+            self._calibrator.fit(raw, y, sample_weight=sample_weight)
         else:  # sigmoid / Platt scaling
             self._calibrator = LogisticRegression(random_state=RANDOM_STATE)
-            self._calibrator.fit(raw.reshape(-1, 1), y)
+            self._calibrator.fit(raw.reshape(-1, 1), y, sample_weight=sample_weight)
         return self
 
     def predict_proba(self, X) -> np.ndarray:

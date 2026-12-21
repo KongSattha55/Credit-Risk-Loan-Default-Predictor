@@ -45,7 +45,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.calibration_classes import LGBMBoosterWrapper, PreFitCalibratedClassifier  # noqa: F401,E402
 from src.leakage import TARGET, feature_columns, leakage_columns_present  # noqa: E402
-from src.splits import SPLIT_STRATEGY, split_xy_by_issue_date  # noqa: E402
+from src.splits import FINISHED_SPLIT, split_xy_finished  # noqa: E402
 
 INTERIM_PATH = PROJECT_ROOT / "data" / "interim" / "loans_features.parquet"
 CLEANED_PATH = PROJECT_ROOT / "data" / "processed" / "loans_cleaned.parquet"
@@ -179,7 +179,7 @@ def main(max_train_rows: int | None = None) -> None:
 
     X = df[features].copy()
     y = df[TARGET].astype("int32")
-    X_train, X_val, X_test, y_train, y_val, y_test = split_xy_by_issue_date(X, y, df["issue_d"])
+    X_train, X_val, X_test, y_train, y_val, y_test = split_xy_finished(X, y, df["issue_d"])
     X_train_fit, y_train_fit = maybe_subsample_train(X_train, y_train, max_train_rows)
 
     results: list[dict[str, Any]] = []
@@ -316,7 +316,7 @@ def main(max_train_rows: int | None = None) -> None:
     summary = comparison_summary(results)
     payload = {
         "data_source": source,
-        "split_strategy": SPLIT_STRATEGY,
+        "split_strategy": FINISHED_SPLIT,
         "max_train_rows": max_train_rows,
         "feature_columns": features,
         "leakage_columns_present": leaks,

@@ -38,7 +38,7 @@ DATA_OUT= BASE / "data" / "interim"   / "loans_features.parquet"
 DATA_OUT.parent.mkdir(parents=True, exist_ok=True)
 
 from src.leakage import LEAKAGE_COLS  # noqa: E402
-from src.splits import SPLIT_STRATEGY, time_split_masks  # noqa: E402
+from src.splits import FINISHED_SPLIT, SPLIT_STRATEGY, finished_split_masks, time_split_masks  # noqa: E402
 
 TARGET = "default"
 
@@ -522,7 +522,7 @@ def engineer_features(
 
 def build_train_mask(
     df: pd.DataFrame,
-    strategy: str = SPLIT_STRATEGY,
+    strategy: str = FINISHED_SPLIT,
 ) -> np.ndarray:
     """
     Build a boolean mask marking TRAIN rows (True) vs val+test rows (False).
@@ -530,8 +530,13 @@ def build_train_mask(
     encodings learned here are used on the correct train subset at training.
 
     strategy:
+      "finished_loans_by_term" — training loans of the served model
       "time_based_issue_d" — issue_d < 2016-01-01
     """
+    if strategy == FINISHED_SPLIT:
+        train_mask, _, _ = finished_split_masks(df["issue_d"], df["term"])
+        return train_mask.to_numpy()
+
     if strategy == SPLIT_STRATEGY:
         if "issue_d" not in df.columns:
             raise ValueError("time-based split requires issue_d column from data_cleaning")
@@ -555,9 +560,9 @@ def main() -> None:
     print()
 
     # Build train mask so target encodings are leakage-free.
-    # Default strategy matches downstream model training: train on loans before 2016.
+    # Default strategy matches the served model: finished loans only.
     import os
-    split_strategy = os.environ.get("SPLIT_STRATEGY", SPLIT_STRATEGY)
+    split_strategy = os.environ.get("SPLIT_STRATEGY", FINISHED_SPLIT)
     print(f"Building train mask (strategy={split_strategy}) …")
     train_mask = build_train_mask(df, strategy=split_strategy)
     print(f"  Train rows: {train_mask.sum():,}  /  Held-out: {(~train_mask).sum():,}")
@@ -623,6 +628,8 @@ def main() -> None:
     MAPS_OUT = BASE / "mlruns" / "artifacts" / "encoding_maps.json"
     MAPS_OUT.parent.mkdir(parents=True, exist_ok=True)
     import json
+    # Serving fills gaps and caps outliers with the same values as training.
+    encoding_maps.update(json.loads((MAPS_OUT.parent / "preprocessing.json").read_text()))
     with open(MAPS_OUT, "w") as f:
         json.dump(encoding_maps, f, indent=2)
     print(f"Encoding maps → {MAPS_OUT.relative_to(BASE)}")
