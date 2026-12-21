@@ -35,7 +35,7 @@ It includes a full workflow: raw data cleaning, feature engineering, leakage pre
 | **Production model** ✅ | `src/calibrate.py` → `models/lightgbm_calibrated_sigmoid.pkl` + `models/serving_bundle.json` |
 | Production cutoffs | 36 months: PD ≥ 0.19; 60 months: PD ≥ 0.33 (by profit, 5% funding cost, see `PROFIT_CUTOFF.md`) |
 | Calibrated test (sigmoid) | ROC-AUC 0.7062 · PR-AUC 0.4418 · Brier 0.1828 · LogLoss 0.5500 |
-| Test suite | **289 tests passing** with local data; 286 passed, 3 skipped on a clean copy |
+| Test suite | **299 tests passing** with local data; 296 passed, 3 skipped on a clean copy |
 
 ## 2. Problem Statement
 

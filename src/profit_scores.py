@@ -46,12 +46,17 @@ def cashflows(data):
     return cf
 
 
-def evaluate(data, ref, params, cols, cf):
+def evaluate(data, ref, params, cols, cf, *, extra_test=None):
     from catboost import CatBoostClassifier
 
     term, year = ref["term"], ref["year"]
     print(term, year, flush=True)
     train, cal, test = split(data, term, year)
+    reference_test = test.copy()
+    if extra_test is not None:
+        if (extra_test & (train | cal | test)).any():
+            raise ValueError("Overlapping evaluation extension")
+        test = test | extra_test
     tr, va, te = [m.index[m] for m in (train, cal, test)]
     rows = data[train | cal | test]
     y = rows.loan_status.map(FINAL)
@@ -113,7 +118,8 @@ def evaluate(data, ref, params, cols, cf):
         ("V4", "stack"),
     ]:
         out[version] = pred[key]
-        for metric, val in metrics(y.loc[te], out.loc[te, version].to_numpy()).items():
+        check = reference_test.index[reference_test]
+        for metric, val in metrics(y.loc[check], out.loc[check, version].to_numpy()).items():
             if not np.isclose(val, ref["scores"][key][metric], atol=1e-7, rtol=0):
                 raise ValueError(f"Mismatch: {version} {year} {term} {metric}")
     return out

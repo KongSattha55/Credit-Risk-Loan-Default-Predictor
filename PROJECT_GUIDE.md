@@ -18,7 +18,7 @@ Numbers are from this project's own results. Profit figures are simulations on p
 | [10. Cutoffs](#10-choosing-the-cutoff) | The decision rule can matter more than the model |
 | [11. Serving](#11-serving-the-model) | Training and serving must prepare data identically |
 | [12. Testing](#12-testing-and-ci) | Turn every bug you find into a test |
-| [13. Experiments](#13-the-experiments-v1-to-v9) | Small gains on reused test data may not be real |
+| [13. Experiments](#13-the-experiments-v1-to-v11) | Small gains on reused test data may not be real |
 | [14. Retraining](#14-the-retrain) | Define "better" before you see the result |
 
 ## 1. Data cleaning
@@ -137,7 +137,7 @@ Numbers are from this project's own results. Profit figures are simulations on p
 
 **Code:** `tests/`, `.github/workflows/tests.yml`
 
-## 13. The experiments, V1 to V9
+## 13. The experiments, V1 to V11
 
 All use finished loans, trained on earlier years and tested on later ones.
 
@@ -152,8 +152,14 @@ All use finished loans, trained on earlier years and tested on later ones.
 | [V7](LOSS_V7.md) | Predict the size of each loss | +$0.5M (0.5%) | Too small to call a win |
 | [V8](PORTFOLIO_V8.md) | Pick a portfolio under one budget, penalising extreme losses | +$1.1M over V7, $11.7M less loss | Manage the whole portfolio, not one loan at a time |
 | [V9](MACRO_V9.md) | Penalise loans that suffer most in a recession or rate rise | +$0.15M over V8, won 2 of 5 groups | Stress tests show how a portfolio could fail, even when they do not raise profit |
+| [V10](VALIDATION_V10.md) | Retest every version on 100,548 later loans; try averaging V8 and V9 | No clear winner over V8 | "Not significant" from six months of data says little |
+| [V11](CALIBRATION_V11.md) | Adjust probabilities using the previous year's results | Average gap 1.57 → 1.37 points, no change on later loans | Check whether one group explains the whole gain |
 
 **What to learn.** With the same rate-aware rule, V3 to V6 earn about the same profit, and their differences are within month-to-month noise. All versions were tested on the same five groups of loans. The more often you reuse a test set, the more likely a small gain is luck.
+
+Two cautions when reading V10 and V11:
+- **V10's later test is small.** With six months and nine comparisons, no result could pass the corrected significance test. Its profit ranges are also too narrow, because each year has only three months to resample.
+- **V11's gain comes from one group,** 36-month loans from 2013. It also chose its method on the same loans used to fit the original probabilities, which favours leaving them unchanged. For late-2015 36-month loans it still predicted 12.5% defaults against 14.8% observed.
 
 ## 14. The retrain
 
@@ -164,7 +170,7 @@ All use finished loans, trained on earlier years and tested on later ones.
 | AUC (higher is better) | 0.6548 | **0.6591** |
 | Brier (lower is better) | 0.14350 | **0.14223** |
 
-**What to learn.** We looked at the average and at each group. The new recipe is slightly worse on both 2013 groups, and saying so is part of the result. Changing one thing at a time also showed that cleaner features alone did not help; training for longer did.
+**What to learn.** We looked at the average and at each group. The new recipe is slightly worse on both 2013 groups, and saying so is part of the result. On later loans it never saw, the served model predicted 14.2% defaults against 14.8% observed for 36 months, and 26.7% against 25.0% for 60 months. Changing one thing at a time also showed that cleaner features alone did not help; training for longer did.
 
 **Code:** `src/retrain_backtest.py` · **Details:** [RETRAIN.md](RETRAIN.md)
 

@@ -27,6 +27,19 @@ On 2017+ loans, which neither model trained on:
 
 **The worse Brier score here is expected.** This group only contains loans that defaulted or were repaid early, so 26% defaulted. The old model was calibrated on a similarly skewed group. The new one is calibrated on finished loans, where about 15% default, which is closer to a normal book.
 
+### Later loans the served model never saw
+
+These loans were issued just after the model's training and calibration loans of the same term. They had 3 to 5 months to settle after their term ended, not the usual 6. Of 100,699 loans, 151 had no final outcome and are excluded.
+
+| Term | Issued | Loans | AUC | Brier | Predicted | Observed |
+|---|---|---:|---:|---:|---:|---:|
+| 36 | Oct–Dec 2015 | 88,669 | .7095 | .11717 | 14.2% | 14.8% |
+| 60 | Oct–Dec 2013 | 11,879 | .6506 | .17836 | 26.7% | 25.0% |
+
+The V4 research model scored AUC .6998 and .6152 on the same loans, but it trained on older ones, so this is not a like-for-like comparison. For the 60-month group, the served model's training also included some 36-month loans issued after the test loans.
+
+### Profit
+
 The profit gain comes mainly from the model. With its own best cutoffs, the old model reached $176M on the same loans.
 
 ## What changed
@@ -46,8 +59,8 @@ The profit gain comes mainly from the model. With its own best cutoffs, the old 
 
 - The comparison model from `src/train.py`, which is not served, still scores higher on the 2017+ loans (AUC .7105). It trained on the same kind of skewed loans that make up that test, so this does not show it is better on a normal book. It was not part of the backtest.
 - The calibration loans also chose the tree count, so the `val_*` metrics are optimistic. The backtest avoids this for the test year.
-- The five groups were already used to compare V1 to V9, so expect a smaller gain on new data.
-- The final model has not been tested on finished loans issued after it was trained. No such loans exist in this data.
+- The five groups were already used to compare V1 to V11, so expect a smaller gain on new data.
+- The final model has been tested on only three later months per term (see above). They come from the same data snapshot, so they do not show how it would handle a new economic cycle.
 - Probabilities ran low for 2015 loans: 13.5% predicted against 14.9% observed in the backtest.
 - Applications with many blanks are less reliable. With only the required API fields, 35% of loans land in a different risk band than with full data; with the dashboard form, 23%.
 - The profit comparison picks cutoffs and measures profit on the same years, for both models. The new model trained on 36-month loans to September 2014 and 60-month loans to September 2012; the old one trained on all of them.

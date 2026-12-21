@@ -63,17 +63,21 @@ def shock(p, s, delta, coeff):
     )
 
 
-def allocate_months(t, scores):
-    masks = {v: np.zeros(len(t), dtype=bool) for v in VERSIONS}
+def allocate_months(t, scores, versions=VERSIONS):
+    masks = {v: np.zeros(len(t), dtype=bool) for v in versions}
     for ix in t.groupby("issue_d").indices.values():
         amounts = t.funded_amnt.to_numpy()[ix]
-        for v in VERSIONS:
+        for v in versions:
             masks[v][ix] = allocate(scores[v][ix], amounts, BUDGET * amounts.sum())
     return masks
 
 
-def evaluate(data, cash, book, term, year, panel):
+def evaluate(data, cash, book, term, year, panel, *, extra_test=None, challenger=None):
     train, cal, test = split(data, term, year)
+    if extra_test is not None:
+        if (extra_test & (train | cal | test)).any():
+            raise ValueError("Overlapping evaluation extension")
+        test = test | extra_test
     charged = train & data.loan_status.str.endswith("Charged Off")
     b, r = targets(cash.loc[charged])
     pd_beta, n = sensitivity(
@@ -125,7 +129,11 @@ def evaluate(data, cash, book, term, year, panel):
         [credit + duration * fund for credit, fund in costs.values()]
     )
     scores["V9"] = scores["V8"] - 0.25 * worst
-    masks = allocate_months(t, scores)
+    versions = VERSIONS
+    if challenger is not None:
+        scores["V10"] = challenger(scores["V8"], scores["V9"])
+        versions = [*VERSIONS, "V10"]
+    masks = allocate_months(t, scores, versions)
     # Diagnostic only, after selection. Assume 10% higher odds per point of joblessness.
     alternative = coeff.copy()
     alternative[0, 0] = np.log(1.10)
