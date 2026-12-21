@@ -6,7 +6,9 @@ import numpy as np
 import pandas as pd
 
 
-DEFAULT_LGD = 0.45
+# Realised loss on charged-off loans issued before 2016, as a share of the loan
+# amount (0.598). Reproduce with `python src/estimate_lgd.py`.
+DEFAULT_LGD = 0.60
 DEFAULT_THRESHOLDS = np.round(np.arange(0.05, 0.501, 0.025), 3)
 
 

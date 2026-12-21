@@ -3,7 +3,8 @@ FastAPI inference service for the LendingClub Loan Default Predictor.
 
 Loads the calibrated sigmoid LightGBM model for production probability output.
 Applies feature engineering transforms at inference time using
-encoding maps saved by src/feature_engineering.py.
+encoding maps from models/serving_bundle.json, which also supplies the
+threshold and metrics of that same model.
 
 Run:
     uvicorn api.main:app --reload
@@ -12,8 +13,6 @@ Run:
 
 from __future__ import annotations
 
-import json
-import pickle
 import sys
 from functools import lru_cache
 from pathlib import Path
@@ -21,19 +20,17 @@ from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 # ── Paths ──────────────────────────────────────────────────────────────────
 PROJECT_ROOT  = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))  # allow `from src.xxx import`
-ARTIFACTS_DIR = PROJECT_ROOT / "mlruns" / "artifacts"
-MODEL_PATH    = PROJECT_ROOT / "models" / "lightgbm_calibrated_sigmoid.pkl"
-META_PATH     = ARTIFACTS_DIR / "lightgbm_metadata.json"
-MAPS_PATH     = ARTIFACTS_DIR / "encoding_maps.json"
 
-from src.calibration_classes import LGBMBoosterWrapper, PreFitCalibratedClassifier  # noqa: F401
 from src.inference_fe import apply_feature_engineering, risk_label
-from src.leakage import leakage_columns_present
+from src.serving import MODEL_PATH, load_bundle, load_served_model
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -42,38 +39,44 @@ from src.leakage import leakage_columns_present
 
 @lru_cache(maxsize=1)
 def load_model():
-    if not MODEL_PATH.exists():
-        raise RuntimeError(f"Calibrated model not found at {MODEL_PATH}. Run `python src/calibrate.py` first.")
-    with open(MODEL_PATH, "rb") as f:
-        return pickle.load(f)
+    return load_served_model()
 
 
 @lru_cache(maxsize=1)
 def load_metadata() -> dict:
-    if not META_PATH.exists():
-        raise RuntimeError(f"Metadata not found at {META_PATH}.")
-    meta = json.loads(META_PATH.read_text())
-    leaks = leakage_columns_present(meta.get("feature_columns", []))
-    if leaks:
-        raise RuntimeError(f"Metadata contains leakage features and cannot be served: {leaks}")
-    return meta
+    """Features, threshold, metrics and run ID of the served model."""
+    return load_bundle()
 
 
-@lru_cache(maxsize=1)
 def load_encoding_maps() -> dict:
-    if not MAPS_PATH.exists():
-        raise RuntimeError(
-            f"Encoding maps not found at {MAPS_PATH}. Run src/feature_engineering.py first."
-        )
-    return json.loads(MAPS_PATH.read_text())
+    return load_metadata()["encoding_maps"]
 
 
 # ══════════════════════════════════════════════════════════════════════════
 # Request / Response schemas
 # ══════════════════════════════════════════════════════════════════════════
 
+# The categories the model was trained on. Anything else is rejected with a 422
+# instead of being silently scored with a fallback value.
+HomeOwnership = Literal["MORTGAGE", "RENT", "OWN", "OTHER", "NONE", "ANY"]
+VerificationStatus = Literal["Not Verified", "Source Verified", "Verified"]
+Purpose = Literal[
+    "debt_consolidation", "credit_card", "home_improvement", "other",
+    "major_purchase", "small_business", "medical", "car", "moving",
+    "vacation", "house", "wedding", "renewable_energy", "educational",
+]
+State = Literal[
+    "AK", "AL", "AR", "AZ", "CA", "CO", "CT", "DC", "DE", "FL", "GA", "HI", "IA",
+    "ID", "IL", "IN", "KS", "KY", "LA", "MA", "MD", "ME", "MI", "MN", "MO", "MS",
+    "MT", "NC", "ND", "NE", "NH", "NJ", "NM", "NV", "NY", "OH", "OK", "OR", "PA",
+    "RI", "SC", "SD", "TN", "TX", "UT", "VA", "VT", "WA", "WI", "WV", "WY",
+]
+
+
 class LoanApplication(BaseModel):
     """Raw loan application fields available at origination time."""
+
+    model_config = ConfigDict(allow_inf_nan=False)
 
     # Core loan terms
     loan_amnt:   float = Field(..., gt=0,        description="Requested loan amount ($)")
@@ -87,16 +90,16 @@ class LoanApplication(BaseModel):
 
     # Borrower profile
     emp_length:          float = Field(0.0,  ge=0, le=10, description="Employment length (years)")
-    home_ownership:      str   = Field(...,               description="RENT / OWN / MORTGAGE / OTHER")
+    home_ownership:      HomeOwnership = Field(...,       description="RENT / OWN / MORTGAGE / OTHER / NONE / ANY")
     annual_inc:          float = Field(...,  gt=0,        description="Annual income ($)")
-    verification_status: str   = Field(...,               description="Income verification status")
-    purpose:             str   = Field(...,               description="Loan purpose (e.g. debt_consolidation)")
-    addr_state:          str   = Field(...,               description="Borrower state (2-letter code)")
+    verification_status: VerificationStatus = Field(...,              description="Income verification status")
+    purpose:             Purpose = Field(...,              description="Loan purpose (e.g. debt_consolidation)")
+    addr_state:          State = Field(...,              description="Borrower state (2-letter code)")
     emp_title:           str   = Field("",                description="Job title (optional)")
 
     # Credit metrics
     dti:              float = Field(...,  ge=0,          description="Debt-to-income ratio (%)")
-    fico_range_low:   float = Field(...,                 description="FICO score (low end of range)")
+    fico_range_low:   float = Field(...,  ge=300, le=850, description="FICO score (low end of range)")
     delinq_2yrs:      float = Field(0.0, ge=0)
     inq_last_6mths:   float = Field(0.0, ge=0)
     open_acc:         float = Field(0.0, ge=0)
@@ -106,9 +109,9 @@ class LoanApplication(BaseModel):
     total_acc:        float = Field(0.0, ge=0)
 
     # Loan metadata
-    initial_list_status: str   = Field("w",          description="w or f")
-    application_type:    str   = Field("Individual",  description="Individual or Joint App")
-    disbursement_method: str   = Field("Cash",        description="Cash or DirectPay")
+    initial_list_status: Literal["w", "f"] = Field("w",         description="w or f")
+    application_type:    Literal["Individual", "Joint App"] = Field("Individual",  description="Individual or Joint App")
+    disbursement_method: Literal["Cash", "DirectPay"] = Field("Cash",        description="Cash or DirectPay")
     cr_history_months:   float = Field(0.0, ge=0)
 
     # Optional bureau fields — default to 0
@@ -167,6 +170,12 @@ class LoanApplication(BaseModel):
     total_bc_limit:              float = Field(0.0, ge=0)
     total_il_high_credit_limit:  float = Field(0.0, ge=0)
 
+    @model_validator(mode="after")
+    def sub_grade_belongs_to_grade(self):
+        if self.sub_grade[0] != self.grade:
+            raise ValueError(f"sub_grade {self.sub_grade} does not belong to grade {self.grade}")
+        return self
+
 
 class PredictionResponse(BaseModel):
     default_probability: float = Field(..., description="Predicted probability of default (0–1)")
@@ -194,8 +203,15 @@ def _build_model_input(application: LoanApplication, feature_columns: list[str])
 app = FastAPI(
     title="Loan Default Predictor",
     description="Predicts the probability that a LendingClub loan will default.",
-    version="2.0.0",
+    version="2.1.0",
 )
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request, exc: RequestValidationError) -> JSONResponse:
+    """Standard 422 body without the rejected value: NaN cannot be written as JSON."""
+    errors = [{k: v for k, v in error.items() if k != "input"} for error in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
 
 @app.get("/health")
@@ -204,13 +220,12 @@ def health():
     try:
         meta = load_metadata()
         load_model()           # raises if missing or unreadable
-        load_encoding_maps()   # raises if missing
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=str(exc))
     return {
         "status":       "ok",
         "model_type":   meta.get("model_type"),
-        "probability_model": "calibrated_sigmoid",
+        "probability_model": meta.get("probability_model"),
         "test_roc_auc": meta.get("test_roc_auc"),
         "n_features":   len(meta.get("feature_columns", [])),
     }
@@ -228,7 +243,6 @@ def predict(application: LoanApplication):
     try:
         model    = load_model()
         meta     = load_metadata()
-        load_encoding_maps()
     except RuntimeError as exc:
         # Missing model / metadata / encoding maps — operator-visible, safe to surface.
         raise HTTPException(status_code=503, detail=str(exc))
@@ -261,10 +275,11 @@ def model_info():
         raise HTTPException(status_code=503, detail=str(exc))
     return {
         "model_type":    meta.get("model_type"),
-        "probability_model": "calibrated_sigmoid",
+        "probability_model": meta.get("probability_model"),
         "model_path":    str(MODEL_PATH.relative_to(PROJECT_ROOT)),
         "mlflow_run_id": meta.get("mlflow_run_id"),
         "threshold":     meta.get("threshold"),
+        "threshold_strategy": meta.get("threshold_strategy"),
         "n_features":    len(meta.get("feature_columns", [])),
         "metrics": {
             "val_roc_auc":        meta.get("val_roc_auc"),
@@ -272,6 +287,8 @@ def model_info():
             "test_roc_auc":       meta.get("test_roc_auc"),
             "test_avg_precision": meta.get("test_avg_precision"),
             "test_f1":            meta.get("test_f1"),
+            "test_precision":     meta.get("test_precision"),
+            "test_recall":        meta.get("test_recall"),
             "test_brier":         meta.get("test_brier"),
         },
     }

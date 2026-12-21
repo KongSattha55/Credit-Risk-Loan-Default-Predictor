@@ -1,5 +1,9 @@
 """
-SHAP explainability for the current leakage-free LightGBM model.
+SHAP explainability for the served model.
+
+Explains the LightGBM booster inside models/lightgbm_calibrated_sigmoid.pkl.
+SHAP values are in the booster's log-odds. Sigmoid calibration is monotonic, so
+the direction and ranking of drivers also hold for the calibrated PD.
 
 Outputs:
     artifacts/shap_summary_beeswarm.png
@@ -16,7 +20,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import pickle
 import sys
 import warnings
 from pathlib import Path
@@ -38,53 +41,24 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from src.explain_utils import global_business_interpretation, summarize_shap_local  # noqa: E402
 from src.inference_fe import risk_label  # noqa: E402
 from src.leakage import TARGET, feature_columns, leakage_columns_present  # noqa: E402
+from src.serving import MODEL_PATH, load_bundle, load_served_model, served_booster  # noqa: E402
 from src.splits import time_split_masks  # noqa: E402
 
 INTERIM_PATH = PROJECT_ROOT / "data" / "interim" / "loans_features.parquet"
 CLEANED_PATH = PROJECT_ROOT / "data" / "processed" / "loans_cleaned.parquet"
 
-MODEL_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "lightgbm_model.pkl"
-META_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "lightgbm_metadata.json"
-CALIBRATOR_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "calibrator.pkl"
 MLFLOW_URI = str(PROJECT_ROOT / "mlruns")
 
 OUT_DIR = PROJECT_ROOT / "artifacts"
 RANDOM_STATE = 42
 
 
-def _require_file(path: Path, hint: str) -> None:
-    if not path.exists():
-        raise FileNotFoundError(f"Missing required file: {path}\n{hint}")
-
-
 def load_metadata() -> dict[str, Any]:
-    _require_file(META_PATH, "Run `python src/train.py --model lightgbm` first.")
-    return json.loads(META_PATH.read_text())
+    return load_bundle()
 
 
 def load_model():
-    _require_file(MODEL_PATH, "Run `python src/train.py --model lightgbm` first.")
-    with open(MODEL_PATH, "rb") as f:
-        return pickle.load(f)
-
-
-def load_calibrator():
-    if not CALIBRATOR_PATH.exists():
-        return None
-    with open(CALIBRATOR_PATH, "rb") as f:
-        payload = pickle.load(f)
-    return payload.get("calibrator") if isinstance(payload, dict) else payload
-
-
-def predict_pd(model, X: pd.DataFrame, calibrator=None) -> np.ndarray:
-    if hasattr(model, "predict_proba"):
-        probs = model.predict_proba(X)[:, 1]
-    else:
-        probs = model.predict(X)
-    probs = np.asarray(probs, dtype=float)
-    if calibrator is not None:
-        probs = calibrator.transform(probs)
-    return probs
+    return load_served_model()
 
 
 def load_test_sample(sample: int, metadata: dict[str, Any]) -> tuple[pd.DataFrame, pd.Series]:
@@ -214,6 +188,7 @@ def save_local_artifacts(
     summary = summarize_shap_local(row_shap, row.values, X.columns.tolist(), top_n=5)
 
     local_json = {
+        "model_sha256": load_bundle()["model_sha256"],
         "sample_index": idx,
         "actual_default": int(y.iloc[idx]),
         "predicted_pd": float(predicted_pd[idx]),
@@ -267,28 +242,22 @@ def main(sample: int) -> None:
 
     metadata = load_metadata()
     model = load_model()
-    calibrator = load_calibrator()
-    if calibrator is None:
-        print("  Calibration: no calibrator found; explaining uncalibrated model probabilities.")
-    else:
-        print("  Calibration: calibrator found; local predicted_pd is calibrated.")
 
     print(f"  Model artifact: {MODEL_PATH.relative_to(PROJECT_ROOT)}")
-    print(f"  Metadata: {META_PATH.relative_to(PROJECT_ROOT)}")
     print(f"  Split strategy: {metadata.get('split_strategy')}")
     print(f"  Features: {len(metadata.get('feature_columns', []))}")
 
     X_test, y_test = load_test_sample(sample, metadata)
     print(f"  SHAP sample shape: {X_test.shape}")
 
-    explainer = shap.TreeExplainer(model)
+    explainer = shap.TreeExplainer(served_booster(model))
     shap_values = positive_class_shap_values(explainer.shap_values(X_test))
     if shap_values.shape[1] != len(metadata["feature_columns"]):
         raise ValueError("SHAP feature count does not match model metadata feature count.")
     if X_test.columns.tolist() != metadata["feature_columns"]:
         raise ValueError("SHAP feature names do not match model metadata feature names.")
 
-    predicted_pd = predict_pd(model, X_test, calibrator=calibrator)
+    predicted_pd = model.predict_proba(X_test)[:, 1]
 
     top_df = save_global_artifacts(shap_values, X_test)
     local = save_local_artifacts(explainer, shap_values, X_test, y_test, predicted_pd)
@@ -311,7 +280,7 @@ def main(sample: int) -> None:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Generate SHAP explanations for the latest LightGBM model")
+    parser = argparse.ArgumentParser(description="Generate SHAP explanations for the served model")
     parser.add_argument("--sample", type=int, default=2000, help="Number of test-set rows to explain")
     args = parser.parse_args()
     main(sample=args.sample)

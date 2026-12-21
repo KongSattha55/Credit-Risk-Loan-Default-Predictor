@@ -458,6 +458,11 @@ def main(n_bins: int = 10) -> None:
                                 artifact_path="models")
         run_id = run.info.run_id
 
+    # Keep the serving bundle in step with the model that was just written.
+    print("\nRebuilding serving bundle …")
+    from src import serving
+    serving.main()
+
     print(f"\n  MLflow run ID : {run_id}")
     print(f"  Experiment    : {EXPERIMENT}")
     print("\nDone.")

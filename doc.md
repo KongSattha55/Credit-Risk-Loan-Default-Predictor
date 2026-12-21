@@ -22,18 +22,19 @@ It includes a full workflow: raw data cleaning, feature engineering, leakage pre
 | Target | `default` — 1 = Charged Off / Default / Late 31–120 days; 0 = Fully Paid |
 | Overall default rate | 21.23% |
 | Business use case | Rank loan applications by default risk at origination for approval, pricing, and review decisions |
-| Python version | 3.14 |
-| Key libraries | LightGBM 4.6, scikit-learn 1.8, MLflow 2.17, FastAPI, Streamlit, Optuna, SHAP |
+| Python version | 3.12 in CI, 3.14 locally |
+| Key libraries | LightGBM 4.6, scikit-learn 1.8, MLflow 3.11, FastAPI, Streamlit, Optuna, SHAP |
 | Time-based split | Train \< 2016-01-01, Val 2016, Test ≥ 2017-01-01 |
-| **Production model** | `src/train.py --model lightgbm` → `mlruns/artifacts/lightgbm_model.pkl` |
+| Comparison model (not served) | `src/train.py --model lightgbm` → `mlruns/artifacts/lightgbm_model.pkl` |
 | Train val ROC-AUC | 0.7226 |
 | Train test ROC-AUC | 0.7105 · PR-AUC 0.4483 · F1 0.4962 · Brier 0.2112 |
 | **Tuned model** ✅ leakage-free | `src/tune_lightgbm.py` → `mlruns/artifacts/lightgbm_tuned.txt` |
 | Tuned val ROC-AUC | 0.7203 · PR-AUC 0.4448 |
 | Tuned test ROC-AUC (raw) | 0.7011 · PR-AUC 0.4350 · F1 0.4908 · Brier 0.1826 |
-| **Calibrated model** ✅ | `src/calibrate.py` → `models/lightgbm_calibrated_sigmoid.pkl` |
+| **Production model** ✅ | `src/calibrate.py` → `models/lightgbm_calibrated_sigmoid.pkl` + `models/serving_bundle.json` |
+| Production threshold | PD ≥ 0.2409 (max F1 on calibrated validation PDs) |
 | Calibrated test (sigmoid) | ROC-AUC 0.7011 · PR-AUC 0.4350 · Brier **0.1754** · LogLoss 0.5269 |
-| Test suite | **203 tests passing** (0 skipped) |
+| Test suite | **230 tests passing** with local data; 227 passed, 3 skipped on a clean clone |
 
 ## 2. Problem Statement
 
@@ -623,7 +624,7 @@ The implementation lives in `src/business_risk.py`.
 
 | Function | Purpose |
 |------------------------------------|------------------------------------|
-| `calculate_expected_loss(pd, lgd=0.45, ead=None)` | Calculates expected loss from calibrated PD, loss given default, and exposure |
+| `calculate_expected_loss(pd, lgd=0.60, ead=None)` | Calculates expected loss from calibrated PD, loss given default, and exposure |
 | `assign_risk_band(pd)` | Converts calibrated PD into a business risk band |
 | `threshold_business_table(y_true, y_proba, loan_amounts, lgd)` | Builds an approval/rejection and expected-loss table across thresholds |
 
@@ -640,17 +641,17 @@ Where:
 | Term | Meaning | Project default |
 |------------------------|------------------------|------------------------|
 | `PD` | Calibrated probability of default | From `models/lightgbm_calibrated_sigmoid.pkl` |
-| `LGD` | Loss given default | `0.45` |
+| `LGD` | Loss given default, measured by `src/estimate_lgd.py` on charged-off training-period loans | `0.60` |
 | `EAD` | Exposure at default | `loan_amnt` |
 
 Example:
 
 ``` text
 PD = 0.20
-LGD = 0.45
+LGD = 0.60
 EAD = $10,000
 
-Expected Loss = 0.20 × 0.45 × 10,000 = $900
+Expected Loss = 0.20 × 0.60 × 10,000 = $1,200
 ```
 
 ### Risk Bands
@@ -733,13 +734,13 @@ This project uses SHAP for two levels of explanation:
 | Global | Which features matter most across many loans? | `artifacts/shap_summary_beeswarm.png`, `artifacts/shap_summary_bar.png`, `artifacts/shap_top_features.csv` |
 | Local | Why did this specific loan receive this risk score? | `artifacts/shap_local_example_waterfall.png`, `artifacts/shap_local_example.json`, dashboard single-loan explanation |
 
-The current SHAP script uses the latest leakage-free LightGBM artifact:
+The SHAP script explains the served model:
 
--   Model: `mlruns/artifacts/lightgbm_model.pkl`
--   Metadata: `mlruns/artifacts/lightgbm_metadata.json`
+-   Model: the booster inside `models/lightgbm_calibrated_sigmoid.pkl`
+-   Metadata: `models/serving_bundle.json`
 -   Split: `src/splits.py` time-based test set (`issue_d >= 2017-01-01`)
 -   Feature policy: `src/leakage.py`
--   Calibration: SHAP explanations intentionally use the raw LightGBM model. Production probability outputs use `models/lightgbm_calibrated_sigmoid.pkl`.
+-   Calibration: SHAP values are in the booster's log-odds. Sigmoid calibration is monotonic, so the direction and ranking of drivers also hold for the calibrated PD.
 
 ### Global Explanation
 
@@ -753,16 +754,16 @@ Top global drivers from `artifacts/shap_top_features.csv`:
 
 | Rank | Feature | Mean absolute contribution | Direction note | Business meaning |
 |--------------:|---------------|--------------:|---------------|---------------|
-| 1 | `sub_grade_enc` | 0.237732 | Higher values tend to increase predicted default risk | Weaker LendingClub sub-grades indicate higher borrower risk |
-| 2 | `int_rate_x_term` | 0.193359 | Higher values tend to increase predicted default risk | High interest rates combined with longer terms can indicate repayment uncertainty |
-| 3 | `acc_open_past_24mths` | 0.126229 | Higher values tend to increase predicted default risk | Many recently opened accounts can indicate fast credit growth and higher risk |
-| 4 | `term_60` | 0.113080 | Higher values tend to increase predicted default risk | Longer repayment horizon increases uncertainty |
-| 5 | `fico_dti_score` | 0.098390 | Higher values tend to reduce predicted default risk | Stronger credit score relative to debt burden lowers risk |
-| 6 | `int_rate` | 0.089385 | Higher values tend to reduce predicted default risk in this sample | Interest rate remains an important credit-risk signal, but its standalone effect is entangled with `int_rate_x_term` |
-| 7 | `home_ownership_enc` | 0.082594 | Higher values tend to reduce predicted default risk | Home ownership status can proxy borrower stability and housing obligations |
-| 8 | `loan_to_income` | 0.081574 | Higher values tend to increase predicted default risk | Larger loan amount relative to income can make repayment harder |
-| 9 | `state_default_rate` | 0.079936 | Higher values tend to increase predicted default risk | Geography can capture regional or portfolio risk patterns |
-| 10 | `grade_enc` | 0.078480 | Higher values tend to increase predicted default risk | Weaker grades indicate higher borrower risk |
+| 1 | `grade_enc` | 0.086668 | Higher values tend to increase predicted default risk | Weaker LendingClub grades indicate higher borrower risk |
+| 2 | `sub_grade_enc` | 0.068850 | Higher values tend to increase predicted default risk | Weaker LendingClub sub-grades indicate higher borrower risk |
+| 3 | `int_rate_x_term` | 0.035871 | Higher values tend to increase predicted default risk | High interest rates combined with longer terms can indicate repayment uncertainty |
+| 4 | `open_rv_24m` | 0.027642 | Higher values tend to increase predicted default risk | open rv 24m is an important model signal; review its SHAP direction and distribution |
+| 5 | `int_rate` | 0.025712 | Higher values tend to increase predicted default risk | Higher interest rates usually indicate riskier borrowers and increase predicted default risk |
+| 6 | `fico_dti_score` | 0.021282 | Higher values tend to reduce predicted default risk | A stronger credit score relative to debt burden usually lowers default risk |
+| 7 | `loan_to_income` | 0.017240 | Higher values tend to increase predicted default risk | A larger loan relative to income can make repayment harder |
+| 8 | `max_bal_bc` | 0.017028 | Higher values tend to reduce predicted default risk | max bal bc is an important model signal; review its SHAP direction and distribution |
+| 9 | `acc_open_past_24mths` | 0.014925 | Higher values tend to increase predicted default risk | Many recently opened accounts can indicate fast credit growth and higher risk |
+| 10 | `term_60` | 0.014686 | Higher values tend to increase predicted default risk | Longer 60-month loans have a longer repayment horizon and usually increase uncertainty |
 
 Required business interpretation table:
 
@@ -779,30 +780,30 @@ The local example in `artifacts/shap_local_example.json` explains one high-risk 
 
 | Field                            |     Value |
 |----------------------------------|----------:|
-| Predicted probability of default |  0.945127 |
+| Predicted probability of default |  0.610644 |
 | Risk label                       | Very High |
-| Base value                       |  0.447670 |
+| Mean PD of the sample            |  0.247389 |
 | Actual default label             |         1 |
 
 Top factors increasing risk in the example:
 
 | Feature | Explanation |
 |------------------------------------|------------------------------------|
-| `int_rate_x_term` | Interest rate and term combination increases predicted default risk |
-| `sub_grade_enc` | LendingClub sub-grade increases predicted default risk |
-| `term_60` | 60-month loan term increases predicted default risk |
-| `fico_dti_score` | Credit score compared with debt burden increases predicted default risk |
-| `grade_enc` | LendingClub grade increases predicted default risk |
+| `grade_enc` | LendingClub grade is notable (7), which increases predicted default risk. |
+| `sub_grade_enc` | LendingClub sub-grade is notable (34.0), which increases predicted default risk. |
+| `int_rate_x_term` | Interest rate and term combination is notable (1,856), which increases predicted default risk. |
+| `int_rate` | Interest rate is high (30.9), which increases predicted default risk. |
+| `fico_dti_score` | Credit score compared with debt burden is weaker compared with debt burden (18.3), which increases predicted default risk. |
 
 Top factors reducing risk in the example:
 
 | Feature | Explanation |
 |------------------------------------|------------------------------------|
-| `total_bc_limit` | Higher bankcard credit limit reduces predicted default risk |
-| `purpose_rate_enc` | Loan purpose risk pattern reduces predicted default risk |
-| `total_il_high_credit_limit` | Higher installment credit limit reduces predicted default risk |
-| `emp_title_log_freq` | Employment-title stability signal reduces predicted default risk |
-| `mo_sin_rcnt_rev_tl_op` | Less recent revolving account opening reduces predicted default risk |
+| `num_tl_op_past_12m` | num tl op past 12m is favorable (2), which reduces predicted default risk. |
+| `num_bc_tl` | num bc tl is favorable (17.0), which reduces predicted default risk. |
+| `mo_sin_old_rev_tl_op` | mo sin old rev tl op is favorable (161.0), which reduces predicted default risk. |
+| `open_il_12m` | open il 12m is favorable (1), which reduces predicted default risk. |
+| `total_il_high_credit_limit` | Total installment credit limit is higher (44,336), which reduces predicted default risk. |
 
 ### Leakage Detection and Trust
 
@@ -822,6 +823,8 @@ For business users, the dashboard avoids technical SHAP wording and shows:
 This makes the model easier to defend in interviews and easier for reviewers to use without needing to understand the SHAP algorithm itself.
 
 ### SHAP Implementation Process
+
+> Historical log of the original implementation. The API, dashboard and SHAP script now read `models/serving_bundle.json` and explain the served model.
 
 This is the process used for the latest explainability update.
 
@@ -991,11 +994,10 @@ The API scores one loan application at a time and returns a default probability,
 As currently coded, the API loads:
 
 -   Production probability model: `models/lightgbm_calibrated_sigmoid.pkl`
--   Raw explanation model: `mlruns/artifacts/lightgbm_model.pkl` when SHAP explanations are needed
--   Metadata: `mlruns/artifacts/lightgbm_metadata.json`
--   Encoding maps: `mlruns/artifacts/encoding_maps.json`
+-   Threshold, metrics, features and encoding maps: `models/serving_bundle.json`
 
-If those files are missing, API startup or requests will fail with an operator-visible error.
+If those files are missing or do not belong together, `/health` and `/predict` return 503 with a clear error.
+Unknown categories, impossible FICO scores and mismatched grade/sub-grade pairs return 422.
 
 ### Endpoints
 
@@ -1039,8 +1041,8 @@ The API returns:
 {
   "default_probability": 0.123456,
   "prediction": 0,
-  "threshold": 0.4877,
-  "risk_label": "Low",
+  "threshold": 0.2409,
+  "risk_label": "Medium",
   "model_version": "mlflow_run_id"
 }
 ```
@@ -1092,21 +1094,22 @@ The test suite is in `tests/`.
 
 | Test file | Tests | Coverage |
 |------------------------|------------------------|------------------------|
-| `tests/test_data_cleaning.py` | 10 | Parsing helpers: term, employment length, percent, month calculations |
-| `tests/test_feature_engineering.py` | 52 | Encoding maps, feature creation, log transforms, ratio features, validation |
-| `tests/test_leakage.py` | 3 | Required leakage columns and leakage-free final feature columns |
+| `tests/test_data_cleaning.py` | 15 | Parsing helpers: term, employment length, percent, month calculations |
+| `tests/test_feature_engineering.py` | 82 | Encoding maps, feature creation, log transforms, ratio features, validation |
+| `tests/test_leakage.py` | 6 | Required leakage columns and leakage-free final feature columns |
 | `tests/test_splits.py` | 2 | Fixed `issue_d` split boundaries and feature split behavior |
-| `tests/test_explainability.py` | 5 | SHAP feature alignment, leakage-free SHAP outputs, artifact checks |
-| `tests/test_threshold_refinement.py` | 22 | Threshold sweep, max-F1, precision/recall constraints, cost-sensitive thresholding |
-| `tests/test_api.py` | 19 | FastAPI health/model-info/predict behavior, calibrated model loading, no-leakage serving metadata |
-| `tests/test_calibration.py` | 38 | Artifact existence, model loading, predict_proba output, calibration metrics, leakage audit |
-| `tests/test_business_risk.py` | 7 | Expected loss, risk bands, threshold business table, monotonic approval behavior |
+| `tests/test_explainability.py` | 6 | SHAP feature alignment, leakage-free SHAP outputs, artifact checks |
+| `tests/test_threshold_refinement.py` | 24 | Threshold sweep, max-F1, precision/recall constraints, cost-sensitive thresholding |
+| `tests/test_api.py` | 34 | FastAPI health/model-info/predict behavior, calibrated model loading, no-leakage serving metadata |
+| `tests/test_calibration.py` | 40 | Artifact existence, model loading, predict_proba output, calibration metrics, leakage audit |
+| `tests/test_business_risk.py` | 8 | Expected loss, risk bands, threshold business table, monotonic approval behavior |
+| `tests/test_serving.py` | 8 | Serving bundle matches the model, threshold and metrics; LGD calculation |
 | `tests/test_model_comparison.py` | 5 | Model comparison artifacts, required columns, leakage-free features, metric ranges |
 
 **Current result from the latest run:**
 
 ``` text
-203 passed in 2.80s
+230 passed
 ```
 
 Remaining recommended tests:
@@ -1119,8 +1122,8 @@ Remaining recommended tests:
 
 ### Python and Dependencies
 
-The README lists Python 3.14.
-Dependencies are installed from `requirements.txt`.
+CI uses Python 3.12 and installs the exact versions in `requirements.lock`.
+`requirements.txt` lists the direct dependencies.
 
 Major dependency groups:
 
@@ -1167,7 +1170,7 @@ uvicorn api.main:app --reload         # http://localhost:8000/docs
 streamlit run app/main.py             # http://localhost:8501
 
 # 6. Test
-pytest tests/ -v                      # 179 tests expected
+pytest tests/ -v                      # 230 tests expected
 ```
 
 Full rerun after changing leakage definitions or split logic:
@@ -1208,7 +1211,7 @@ pytest tests/ -v
 -   Production probability pipeline: API, dashboard single scoring, dashboard threshold analysis, and batch scoring all use `models/lightgbm_calibrated_sigmoid.pkl`.
 -   Business risk analytics: expected loss, approval/rejection rates, defaults caught, and risk-band distribution using calibrated PDs.
 -   Model comparison table across FICO/grade baseline, Logistic Regression, Random Forest, XGBoost, LightGBM, and calibrated LightGBM sigmoid.
--   Automated tests for cleaning, feature engineering, leakage, split logic, API, thresholding, calibration, business risk analytics, and model comparison (203 tests passing).
+-   Automated tests for cleaning, feature engineering, leakage, split logic, API, thresholding, calibration, business risk analytics, and model comparison (230 tests passing).
 -   MLflow-based experiment tracking with a dedicated calibration experiment.
 -   Probability calibration via `src/calibrate.py` — sigmoid and isotonic methods compared, winner persisted as a picklable sklearn-compatible object in `models/`.
 -   Picklable calibration classes in `src/calibration_classes.py` — safe across script execution contexts, test runners, the API, and the dashboard.
@@ -1248,11 +1251,11 @@ Prioritized improvements:
 
 ### How To Explain Performance
 
-"I would focus on ROC-AUC for ranking quality, PR-AUC because defaults are the minority class, F1 and confusion matrices for a chosen threshold, and Brier score or calibration curves when probabilities need to support business decisions. On the time-based test set (2017–2018 loans), the tuned LightGBM achieves ROC-AUC 0.708 and PR-AUC 0.444. After sigmoid calibration, Brier Score drops from 0.185 to 0.174 — a 5.9% improvement — while ranking quality is fully preserved."
+"I would focus on ROC-AUC for ranking quality, PR-AUC because defaults are the minority class, F1 and confusion matrices for a chosen threshold, and Brier score or calibration curves when probabilities need to support business decisions. On the time-based test set (2017–2018 loans), the tuned LightGBM achieves ROC-AUC 0.701 and PR-AUC 0.435. After sigmoid calibration, Brier Score drops from 0.183 to 0.175 — a 3.9% improvement — while ranking quality is fully preserved."
 
 ### Why Calibration Matters
 
-"A model's ROC-AUC tells you it can rank defaulters above non-defaulters, but it says nothing about whether a score of 0.20 actually means 20% of those loans will default. In credit risk, that accuracy matters — expected-loss calculations, risk-tier assignments, and loan pricing all depend on the raw probability being a trustworthy estimate. I added a calibration step that fits a Platt scaler on the 2016 validation set and evaluates on the 2017–2018 test set. Both sigmoid and isotonic calibration cut the Brier Score by about 6% with no degradation to ROC-AUC. I also separated the wrapper and calibration classes into `src/calibration_classes.py` so they remain picklable across different execution contexts — a practical detail that tripped up the initial implementation when pytest couldn't load models pickled from `__main__`."
+"A model's ROC-AUC tells you it can rank defaulters above non-defaulters, but it says nothing about whether a score of 0.20 actually means 20% of those loans will default. In credit risk, that accuracy matters — expected-loss calculations, risk-tier assignments, and loan pricing all depend on the raw probability being a trustworthy estimate. I added a calibration step that fits a Platt scaler on the 2016 validation set and evaluates on the 2017–2018 test set. Both sigmoid and isotonic calibration cut the Brier Score by about 4% with no degradation to ROC-AUC. I also separated the wrapper and calibration classes into `src/calibration_classes.py` so they remain picklable across different execution contexts — a practical detail that tripped up the initial implementation when pytest couldn't load models pickled from `__main__`."
 
 ### What To Improve Next
 
@@ -1444,7 +1447,7 @@ This has been fully resolved:
 
 ### Production Recommendation
 
-For business decisions that depend on the absolute value of PD (expected-loss pricing, risk-tier assignment, regulatory capital calculations), use **`models/lightgbm_calibrated_sigmoid.pkl`** — it achieved the lowest Brier Score (0.17366) and Log Loss (0.52144) on the 2017–2018 test set with zero degradation in ROC-AUC.
+For business decisions that depend on the absolute value of PD (expected-loss pricing, risk-tier assignment, regulatory capital calculations), use **`models/lightgbm_calibrated_sigmoid.pkl`** — it achieved the lowest Brier Score (0.17540), with Log Loss of 0.52692, on the 2017–2018 test set with zero degradation in ROC-AUC.
 
 Phase 8 production probability serving is implemented: the API and Streamlit dashboard now use this sigmoid-calibrated model for all displayed or returned default probabilities.
 

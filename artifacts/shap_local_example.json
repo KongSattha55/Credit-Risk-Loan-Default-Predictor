@@ -1,73 +1,74 @@
 {
-  "sample_index": 1694,
+  "model_sha256": "6126eac1b16e1db13f3a28ef72c8b421a1d92cc5720f4b39cf3bb303c0d2cab8",
+  "sample_index": 1894,
   "actual_default": 1,
-  "predicted_pd": 0.94512730369142,
+  "predicted_pd": 0.6106437909705014,
   "risk_label": "Very High",
-  "base_value": 0.4476695868013044,
-  "raw_shap_base_value": -0.29074048648454914,
+  "base_value": 0.2473894712893907,
+  "raw_shap_base_value": -0.9623354688990966,
   "top_positive_drivers": [
     {
-      "feature": "int_rate_x_term",
-      "value": 1839.0,
-      "shap_value": 0.6138195413467091,
-      "explanation": "Interest rate and term combination is notable (1,839), which increases predicted default risk."
+      "feature": "grade_enc",
+      "value": 7.0,
+      "shap_value": 0.1266900129238941,
+      "explanation": "LendingClub grade is notable (7), which increases predicted default risk."
     },
     {
       "feature": "sub_grade_enc",
-      "value": 29.0,
-      "shap_value": 0.4926602138030912,
-      "explanation": "LendingClub sub-grade is notable (29.0), which increases predicted default risk."
+      "value": 34.0,
+      "shap_value": 0.10023707022434336,
+      "explanation": "LendingClub sub-grade is notable (34.0), which increases predicted default risk."
     },
     {
-      "feature": "term_60",
-      "value": 1.0,
-      "shap_value": 0.2953570472422014,
-      "explanation": "60-month loan term is 60 months (1), which increases predicted default risk."
+      "feature": "int_rate_x_term",
+      "value": 1856.4000244140625,
+      "shap_value": 0.08993629153460254,
+      "explanation": "Interest rate and term combination is notable (1,856), which increases predicted default risk."
+    },
+    {
+      "feature": "int_rate",
+      "value": 30.940000534057617,
+      "shap_value": 0.04073659060439209,
+      "explanation": "Interest rate is high (30.9), which increases predicted default risk."
     },
     {
       "feature": "fico_dti_score",
-      "value": 22.380468368530273,
-      "shap_value": 0.23593055457569784,
-      "explanation": "Credit score compared with debt burden is weaker compared with debt burden (22.4), which increases predicted default risk."
-    },
-    {
-      "feature": "grade_enc",
-      "value": 6.0,
-      "shap_value": 0.19278297755989512,
-      "explanation": "LendingClub grade is notable (6), which increases predicted default risk."
+      "value": 18.302827835083008,
+      "shap_value": 0.025381429088864208,
+      "explanation": "Credit score compared with debt burden is weaker compared with debt burden (18.3), which increases predicted default risk."
     }
   ],
   "top_negative_drivers": [
     {
-      "feature": "total_bc_limit",
-      "value": 28700.0,
-      "shap_value": -0.03704690991350474,
-      "explanation": "Total bankcard credit limit is higher (28,700), which reduces predicted default risk."
+      "feature": "num_tl_op_past_12m",
+      "value": 2.0,
+      "shap_value": -0.0005933700944112028,
+      "explanation": "num tl op past 12m is favorable (2), which reduces predicted default risk."
     },
     {
-      "feature": "purpose_rate_enc",
-      "value": 0.15629325807094574,
-      "shap_value": -0.03504518389574209,
-      "explanation": "Loan purpose risk pattern is favorable (0.156), which reduces predicted default risk."
+      "feature": "num_bc_tl",
+      "value": 17.0,
+      "shap_value": -0.00017239776971988678,
+      "explanation": "num bc tl is favorable (17.0), which reduces predicted default risk."
+    },
+    {
+      "feature": "mo_sin_old_rev_tl_op",
+      "value": 161.0,
+      "shap_value": -0.00017201284973886974,
+      "explanation": "mo sin old rev tl op is favorable (161.0), which reduces predicted default risk."
+    },
+    {
+      "feature": "open_il_12m",
+      "value": 1.0,
+      "shap_value": -0.00013284578608534762,
+      "explanation": "open il 12m is favorable (1), which reduces predicted default risk."
     },
     {
       "feature": "total_il_high_credit_limit",
-      "value": 62290.0,
-      "shap_value": -0.030242723898676847,
-      "explanation": "Total installment credit limit is higher (62,290), which reduces predicted default risk."
-    },
-    {
-      "feature": "emp_title_log_freq",
-      "value": 0.00033806890132837,
-      "shap_value": -0.024014148553448935,
-      "explanation": "Employment-title stability signal is favorable (0.000338), which reduces predicted default risk."
-    },
-    {
-      "feature": "mo_sin_rcnt_rev_tl_op",
-      "value": 6.0,
-      "shap_value": -0.022377765238314074,
-      "explanation": "Months since recent revolving account opened is less recent (6), which reduces predicted default risk."
+      "value": 44336.0,
+      "shap_value": -0.00010376842484913917,
+      "explanation": "Total installment credit limit is higher (44,336), which reduces predicted default risk."
     }
   ],
-  "plain_english_explanation": "This loan is predicted as higher risk mainly because:\n1. Interest rate and term combination is notable (1,839), which increases predicted default risk.\n2. LendingClub sub-grade is notable (29.0), which increases predicted default risk.\n3. 60-month loan term is 60 months (1), which increases predicted default risk.\n4. Credit score compared with debt burden is weaker compared with debt burden (22.4), which increases predicted default risk.\n5. LendingClub grade is notable (6), which increases predicted default risk.\n\nRisk is partially reduced because:\n1. Total bankcard credit limit is higher (28,700), which reduces predicted default risk.\n2. Loan purpose risk pattern is favorable (0.156), which reduces predicted default risk.\n3. Total installment credit limit is higher (62,290), which reduces predicted default risk.\n4. Employment-title stability signal is favorable (0.000338), which reduces predicted default risk.\n5. Months since recent revolving account opened is less recent (6), which reduces predicted default risk."
+  "plain_english_explanation": "This loan is predicted as higher risk mainly because:\n1. LendingClub grade is notable (7), which increases predicted default risk.\n2. LendingClub sub-grade is notable (34.0), which increases predicted default risk.\n3. Interest rate and term combination is notable (1,856), which increases predicted default risk.\n4. Interest rate is high (30.9), which increases predicted default risk.\n5. Credit score compared with debt burden is weaker compared with debt burden (18.3), which increases predicted default risk.\n\nRisk is partially reduced because:\n1. num tl op past 12m is favorable (2), which reduces predicted default risk.\n2. num bc tl is favorable (17.0), which reduces predicted default risk.\n3. mo sin old rev tl op is favorable (161.0), which reduces predicted default risk.\n4. open il 12m is favorable (1), which reduces predicted default risk.\n5. Total installment credit limit is higher (44,336), which reduces predicted default risk."
 }

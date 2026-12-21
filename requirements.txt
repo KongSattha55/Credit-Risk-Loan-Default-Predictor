@@ -1,5 +1,5 @@
 # ── Core data ─────────────────────────────────────────────────────────────────
-pandas>=3.0.1
+pandas>=2.3.3,<3        # not yet tested with pandas 3
 numpy>=2.4.2
 pyarrow>=23.0.1
 

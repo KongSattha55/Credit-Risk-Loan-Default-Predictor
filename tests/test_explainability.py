@@ -12,7 +12,6 @@ from src.leakage import leakage_columns_present
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
-META_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "lightgbm_metadata.json"
 DATA_EXISTS = any(
     path.exists()
     for path in (
@@ -26,11 +25,11 @@ SHAP_ARTIFACTS_EXIST = all(
 )
 
 requires_model_data = pytest.mark.skipif(
-    not (META_PATH.exists() and DATA_EXISTS),
-    reason="Model metadata or feature data not found — run training and feature engineering first",
+    not DATA_EXISTS,
+    reason="Feature data not found — run feature engineering first",
 )
 requires_shap_artifacts = pytest.mark.skipif(
-    not (META_PATH.exists() and SHAP_ARTIFACTS_EXIST),
+    not SHAP_ARTIFACTS_EXIST,
     reason="SHAP artifacts not found — run src/explain_shap.py first",
 )
 
@@ -89,3 +88,12 @@ def test_explanation_helper_returns_readable_text():
     assert "Interest rate" in summary["top_positive_drivers"][0]["explanation"]
     assert "Debt-to-income ratio" in sentence
     assert "increases predicted default risk" in sentence
+
+
+@requires_shap_artifacts
+def test_local_example_reports_the_served_models_probability():
+    """The committed example must come from the served model, not another one."""
+    from src.serving import load_bundle
+
+    payload = json.loads((ARTIFACTS_DIR / "shap_local_example.json").read_text())
+    assert payload["model_sha256"] == load_bundle()["model_sha256"]
