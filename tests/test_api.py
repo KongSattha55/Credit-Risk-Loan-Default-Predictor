@@ -1,10 +1,8 @@
 """
 Integration tests for api/main.py using FastAPI TestClient.
-Requires the calibrated model to exist at models/lightgbm_calibrated_sigmoid.pkl.
+Uses the committed model and models/serving_bundle.json.
 
 Run: pytest tests/test_api.py -v
-Skip if model not present:
-    pytest tests/test_api.py -v -m "not requires_model"
 """
 
 import pytest
@@ -14,14 +12,7 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CALIBRATED_MODEL_PATH = PROJECT_ROOT / "models" / "lightgbm_calibrated_sigmoid.pkl"
-META_PATH = PROJECT_ROOT / "mlruns" / "artifacts" / "lightgbm_metadata.json"
-MODEL_EXISTS = CALIBRATED_MODEL_PATH.exists()
-
-pytestmark = pytest.mark.skipif(
-    not MODEL_EXISTS,
-    reason="Calibrated model not found — run src/calibrate.py first",
-)
-
+# No skip: the model and its bundle are committed, so a missing one is a failure.
 
 @pytest.fixture(scope="module")
 def client():
@@ -129,9 +120,10 @@ class TestProductionProbabilityPipeline:
         assert getattr(model, "method", None) == "sigmoid"
 
     def test_no_leakage_columns_used_by_api_metadata(self):
+        from api.main import load_metadata
         from src.leakage import leakage_columns_present
 
-        meta = json.loads(META_PATH.read_text())
+        meta = load_metadata()
         assert leakage_columns_present(meta["feature_columns"]) == []
 
 
@@ -180,6 +172,15 @@ class TestPredict:
             ("term", 48),
             ("grade", "Z"),
             ("sub_grade", "B9"),
+            ("sub_grade", "A1"),  # valid sub-grade, but not for grade B
+            ("home_ownership", "banana"),
+            ("verification_status", "maybe"),
+            ("purpose", "xyz"),
+            ("addr_state", "ZZ"),
+            ("fico_range_low", -5),
+            ("fico_range_low", 900),
+            ("application_type", "Group"),
+            ("initial_list_status", "x"),
         ],
     )
     def test_predict_rejects_invalid_credit_categories(self, client, field, value):
@@ -197,3 +198,21 @@ class TestPredict:
         assert prob_high > prob_low, (
             f"Expected high-risk ({prob_high:.3f}) > low-risk ({prob_low:.3f})"
         )
+
+
+    def test_every_accepted_category_has_a_trained_encoding(self):
+        """The API must not accept a category the encoding maps do not know."""
+        from typing import get_args
+
+        from api import main
+
+        maps = main.load_encoding_maps()
+        assert set(get_args(main.HomeOwnership)) == set(maps["home_ownership"])
+        assert set(get_args(main.VerificationStatus)) == set(maps["verification_status"])
+        assert set(get_args(main.Purpose)) == set(maps["purpose_rate_enc"])
+        assert set(get_args(main.State)) == set(maps["state_default_rate"])
+
+    def test_predict_rejects_nan(self, client):
+        body = json.dumps({**VALID_PAYLOAD, "dti": float("nan")})
+        resp = client.post("/predict", content=body, headers={"Content-Type": "application/json"})
+        assert resp.status_code == 422

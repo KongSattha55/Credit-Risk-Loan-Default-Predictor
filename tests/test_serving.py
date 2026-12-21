@@ -1,0 +1,74 @@
+"""The served probability, threshold and metrics must all describe one model."""
+
+import json
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from src import serving
+from src.estimate_lgd import realised_lgd
+
+
+def test_bundle_matches_served_model():
+    bundle = serving.load_bundle()
+    booster = serving.served_booster(serving.load_served_model())
+
+    assert booster.feature_name() == bundle["feature_columns"]
+
+
+def test_bundle_metrics_match_calibration_results():
+    """calibrate.py scored this model independently; the numbers must agree."""
+    bundle = serving.load_bundle()
+    path = serving.PROJECT_ROOT / "artifacts" / "calibration_results.json"
+    sigmoid = json.loads(path.read_text())["sigmoid"]
+
+    assert bundle["test_roc_auc"] == pytest.approx(sigmoid["roc_auc"], abs=1e-5)
+    assert bundle["test_brier"] == pytest.approx(sigmoid["brier"], abs=1e-5)
+
+
+def test_threshold_is_not_from_an_uncalibrated_model():
+    """Regression: 0.4877 from another model flagged 7% of loans, recall 14%."""
+    bundle = serving.load_bundle()
+
+    assert bundle["val_recall"] > 0.5
+    # A "Very High" risk loan (PD >= 0.35) can never fall within the cutoff.
+    assert bundle["threshold"] <= 0.35
+
+
+def test_api_serves_the_bundle_threshold_and_run_id():
+    from api.main import load_metadata
+
+    bundle = serving.load_bundle()
+    assert load_metadata()["threshold"] == bundle["threshold"]
+    assert load_metadata()["mlflow_run_id"] == bundle["mlflow_run_id"]
+
+
+def test_replaced_model_is_rejected(tmp_path):
+    other_model = tmp_path / "model.pkl"
+    other_model.write_bytes(b"a different model")
+
+    with pytest.raises(RuntimeError, match="does not match"):
+        serving.load_bundle(model_path=other_model)
+
+
+def test_missing_bundle_is_reported(tmp_path):
+    with pytest.raises(RuntimeError, match="Serving bundle not found"):
+        serving.load_bundle(bundle_path=tmp_path / "none.json")
+
+
+def test_max_f1_threshold_picks_the_best_cutoff():
+    y = np.array([0, 0, 1, 0, 1, 1])
+    proba = np.array([0.1, 0.2, 0.3, 0.4, 0.6, 0.8])
+
+    # At 0.3: 3 hits, 1 false alarm (F1 = 0.857), better than any other cutoff.
+    assert serving.max_f1_threshold(y, proba) == pytest.approx(0.3)
+
+
+def test_realised_lgd_nets_off_recoveries():
+    loans = pd.DataFrame({
+        "loan_amnt": [10_000.0], "funded_amnt": [10_000.0], "total_rec_prncp": [3_000.0],
+        "recoveries": [1_200.0], "collection_recovery_fee": [200.0],
+    })
+
+    assert realised_lgd(loans) == pytest.approx(0.60)

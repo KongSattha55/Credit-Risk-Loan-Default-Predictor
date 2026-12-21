@@ -1,0 +1,9 @@
+# Used only to generate requirements.lock:
+#   uv pip compile requirements.txt --python-version 3.12 --universal -o requirements.lock
+[tool.uv]
+# Intel Macs are left out: SHAP and NumPy have no compatible releases there.
+environments = [
+    "sys_platform == 'linux'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'win32'",
+]

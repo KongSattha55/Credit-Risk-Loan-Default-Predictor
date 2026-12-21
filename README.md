@@ -16,25 +16,26 @@ Binary classification project for predicting LendingClub loan default risk at or
 | Business analytics | Expected loss, approval/rejection trade-offs, risk-band distribution |
 | Model comparison | Six-model comparison on the same time-based split |
 | Tracking | MLflow local runs and artifacts |
-| Tests | 210 passing, with generated-artifact checks skipped when outputs are absent |
+| Tests | 230 passing with local data; 227 passing and 3 skipped on a clean clone |
 
-Latest leakage-free LightGBM artifact:
+Served model (calibrated LightGBM), from `models/serving_bundle.json`:
 
-| Metric | Validation | Test |
+| Metric | Validation (2016) | Test (2017+) |
 |---|---:|---:|
-| ROC-AUC | 0.722606 | 0.710493 |
-| Average precision / PR-AUC | 0.451971 | 0.448317 |
-| F1 | Not recorded in current metadata | 0.496237 |
-| Brier score | Not recorded in current metadata | 0.211191 |
-| Threshold | 0.4877 | 0.4877 |
+| ROC-AUC | 0.720284 | 0.701052 |
+| Average precision / PR-AUC | 0.444823 | 0.435000 |
+| Brier score | 0.163870 | 0.175399 |
+| F1 at threshold | 0.486508 | 0.491024 |
+| Recall at threshold | 0.703261 | 0.693874 |
+| Share of loans flagged | 46.3% | 48.0% |
 
-Model metadata:
-
-- Model: `mlruns/artifacts/lightgbm_model.pkl`
-- Serving probability model: `models/lightgbm_calibrated_sigmoid.pkl`
-- Metadata: `mlruns/artifacts/lightgbm_metadata.json`
+- Decision threshold: PD >= 0.2409, chosen for maximum F1 on this model's validation probabilities
+- Model: `models/lightgbm_calibrated_sigmoid.pkl`
+- Threshold, metrics, features and encoding maps: `models/serving_bundle.json`
 - Features: 98 leakage-free model features
 - Split strategy: `time_based_issue_d`
+
+Validation figures are optimistic because the final model also trained on 2016 loans. Many 2017+ loans were unresolved and excluded, so test figures describe a selected group. See [PROJECT_REVIEW.md](PROJECT_REVIEW.md).
 
 ## Problem Statement
 
@@ -46,25 +47,7 @@ Why this matters:
 - Post-origination fields can leak the answer.
 - Business users need probability estimates and understandable risk drivers, not only a model score.
 
-<<<<<<< HEAD
-```
-├── api/                    FastAPI inference service
-├── app/                    Frontend/dashboard app
-├── configs/                Model hyperparameters and feature configs
-├── data/
-│   ├── raw/                Original source data (not committed)
-│   ├── interim/            Intermediate feature-engineered data
-│   └── processed/          Cleaned, model-ready parquet files
-├── doc/                    Additional documentation
-├── mlruns/                 MLflow experiment tracking runs
-├── notebook/               Exploratory analysis notebooks
-├── src/                    Production source code
-│   └── data_cleaning.py    Raw → cleaned data pipeline
-└── tests/                  Unit and integration tests
-```
-=======
 ## Dataset
->>>>>>> 851b49f (Update project files)
 
 Raw data should be placed in:
 
@@ -141,6 +124,8 @@ Important source files:
 | `src/train.py` | General model training |
 | `src/tune_lightgbm.py` | Optuna LightGBM tuning |
 | `src/calibrate.py` | Probability calibration workflow |
+| `src/serving.py` | Builds and loads the serving bundle used by the API, dashboard and SHAP |
+| `src/estimate_lgd.py` | Estimates loss given default from charged-off loans |
 | `src/business_risk.py` | Expected loss, risk bands, and threshold business analytics |
 | `src/model_comparison.py` | Six-model comparison workflow and summary artifacts |
 | `src/explain_shap.py` | SHAP artifact generation |
@@ -153,8 +138,12 @@ Important source files:
 ### 1. Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.lock
 ```
+
+`requirements.lock` holds the exact tested versions (Python 3.12, also used by CI). `requirements.txt` lists the direct dependencies. After changing it, regenerate the lockfile with `uv pip compile requirements.txt --python-version 3.12 --universal -o requirements.lock`.
+
+The API runs from a fresh clone; the raw data is only needed for training and for the dashboard's portfolio tabs.
 
 Optional environment setup:
 
@@ -213,21 +202,15 @@ artifacts/shap_local_example_waterfall.png
 artifacts/shap_local_example.json
 ```
 
-Latest SHAP run used the 2017+ test set sample and logged artifacts to MLflow run:
-
-```text
-5924a9f4fd9449a995006cd3a3b59995
-```
-
-Top global SHAP features:
+SHAP explains the booster inside the served model. Top global features in the latest run:
 
 | Rank | Feature | Meaning |
 |---:|---|---|
-| 1 | `sub_grade_enc` | Weaker LendingClub sub-grades indicate higher risk |
-| 2 | `int_rate_x_term` | High rate combined with longer term indicates repayment uncertainty |
-| 3 | `acc_open_past_24mths` | Recent credit growth can raise risk |
-| 4 | `term_60` | Longer repayment horizon increases uncertainty |
-| 5 | `fico_dti_score` | Stronger credit score relative to debt burden lowers risk |
+| 1 | `grade_enc` | Weaker LendingClub grades indicate higher risk |
+| 2 | `sub_grade_enc` | Weaker LendingClub sub-grades indicate higher risk |
+| 3 | `int_rate_x_term` | High rate combined with longer term indicates repayment uncertainty |
+| 4 | `open_rv_24m` | More revolving accounts opened recently can raise risk |
+| 5 | `int_rate` | Higher rates indicate riskier borrowers |
 
 ### 5. Run API
 
@@ -244,9 +227,9 @@ http://localhost:8000/docs
 The API currently loads:
 
 - `models/lightgbm_calibrated_sigmoid.pkl` for calibrated default probabilities
-- `mlruns/artifacts/lightgbm_model.pkl` only where raw LightGBM explanations are needed
-- `mlruns/artifacts/lightgbm_metadata.json`
-- `mlruns/artifacts/encoding_maps.json`
+- `models/serving_bundle.json` for that model's threshold, metrics, features and encoding maps
+
+Both are committed. Loading fails if they do not belong together; `python src/serving.py` rebuilds the bundle. Unknown categories, impossible FICO scores and mismatched grade/sub-grade pairs return a 422.
 
 ### 6. Run Dashboard
 
@@ -275,7 +258,7 @@ pytest tests/ -v
 Latest local result:
 
 ```text
-210 passed
+230 passed
 ```
 
 GitHub Actions also runs the test suite on pushes and pull requests.
@@ -335,7 +318,7 @@ Business analytics use calibrated PD values from `models/lightgbm_calibrated_sig
 Core formulas and rules:
 
 - Expected Loss = `PD x LGD x EAD`
-- Default LGD = `0.45`
+- Default LGD = `0.60`, measured on loans charged off from the training period (`python src/estimate_lgd.py`)
 - EAD defaults to `loan_amnt`
 - Risk bands:
   - Low: PD < 0.10
@@ -376,11 +359,11 @@ Current calibration results file reports:
 
 | Method | ROC-AUC | PR-AUC | Brier | Log loss |
 |---|---:|---:|---:|---:|
-| Raw | 0.708342 | 0.443849 | 0.184572 | 0.552882 |
-| Sigmoid | 0.708342 | 0.443849 | 0.173664 | 0.521444 |
-| Isotonic | 0.708263 | 0.440396 | 0.173687 | 0.521320 |
+| Raw | 0.701052 | 0.435000 | 0.182594 | 0.548032 |
+| Sigmoid | 0.701052 | 0.435000 | 0.175399 | 0.526919 |
+| Isotonic | 0.700976 | 0.431415 | 0.175444 | 0.526891 |
 
-Production probability outputs now use `models/lightgbm_calibrated_sigmoid.pkl`. The API and dashboard import `src.calibration_classes` before unpickling, call `predict_proba(...)[..., 1]`, and keep raw LightGBM only for SHAP explainability. `artifacts/calibration_results.json` reports `leakage_in_model: []`.
+Production probability outputs now use `models/lightgbm_calibrated_sigmoid.pkl`. The API and dashboard import `src.calibration_classes` before unpickling, call `predict_proba(...)[..., 1]`, and use the booster inside that same model for SHAP explainability. `artifacts/calibration_results.json` reports `leakage_in_model: []`.
 
 ## MLflow
 
@@ -414,10 +397,9 @@ pip install -r requirements.txt
 
 python src/data_cleaning.py
 python src/feature_engineering.py
-python src/train.py --model lightgbm
-
+python src/tune_lightgbm.py --n-trials 50
+python src/calibrate.py                    # also rebuilds models/serving_bundle.json
 python src/explain_shap.py --sample 2000
-python src/calibrate.py
 
 uvicorn api.main:app --reload
 streamlit run app/main.py
@@ -427,7 +409,7 @@ pytest tests/ -v
 
 ## Tech Stack
 
-- Python 3.14
+- Python 3.12 (CI) and 3.14 (local)
 - pandas, NumPy, pyarrow
 - scikit-learn, LightGBM, XGBoost
 - SHAP

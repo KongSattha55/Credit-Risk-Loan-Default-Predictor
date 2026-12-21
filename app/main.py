@@ -9,8 +9,6 @@ Tabs:
   2. Threshold Analysis — precision/recall trade-off explorer
 """
 
-import json
-import pickle
 import sys
 from pathlib import Path
 
@@ -24,20 +22,14 @@ from plotly.subplots import make_subplots
 PROJECT_ROOT  = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))   # allow `from src.xxx import`
 
-ARTIFACTS_DIR = PROJECT_ROOT / "mlruns" / "artifacts"
-CALIBRATED_MODEL_PATH = PROJECT_ROOT / "models" / "lightgbm_calibrated_sigmoid.pkl"
-RAW_MODEL_PATH = ARTIFACTS_DIR / "lightgbm_model.pkl"
-META_PATH     = ARTIFACTS_DIR / "lightgbm_metadata.json"
-
 INTERIM_PATH  = PROJECT_ROOT / "data" / "interim"   / "loans_features.parquet"
 CLEANED_PATH  = PROJECT_ROOT / "data" / "processed"  / "loans_cleaned.parquet"
-MAPS_PATH     = ARTIFACTS_DIR / "encoding_maps.json"
 
 from src.explain_utils import summarize_shap_local
-from src.calibration_classes import LGBMBoosterWrapper, PreFitCalibratedClassifier  # noqa: F401
-from src.business_risk import assign_risk_band, calculate_expected_loss, threshold_business_table
+from src.business_risk import DEFAULT_LGD, assign_risk_band, calculate_expected_loss, threshold_business_table
 from src.inference_fe import ALWAYS_DROP as _ALWAYS_DROP_T, TARGET as _TARGET
-from src.leakage import feature_columns as leakage_free_feature_columns, leakage_columns_present
+from src.leakage import feature_columns as leakage_free_feature_columns
+from src.serving import load_bundle, load_served_model, served_booster
 from src.splits import time_split_masks
 
 RANDOM_STATE = 42
@@ -51,36 +43,25 @@ ALWAYS_DROP  = list(_ALWAYS_DROP_T)
 
 @st.cache_resource
 def load_calibrated_model():
-    with open(CALIBRATED_MODEL_PATH, "rb") as f:
-        return pickle.load(f)
-
-
-@st.cache_resource
-def load_raw_lgb_model():
-    with open(RAW_MODEL_PATH, "rb") as f:
-        return pickle.load(f)
+    return load_served_model()
 
 
 @st.cache_resource
 def load_shap_explainer():
     """TreeExplainer is the right choice for LightGBM boosters — O(TD²L)
-    per row, no background sample needed."""
+    per row, no background sample needed. Explains the booster inside the
+    served model, so the reasons belong to the probability being shown."""
     import shap
-    return shap.TreeExplainer(load_raw_lgb_model())
+    return shap.TreeExplainer(served_booster(load_calibrated_model()))
 
 
 @st.cache_data
 def load_metadata() -> dict:
-    meta = json.loads(META_PATH.read_text())
-    leaks = leakage_columns_present(meta.get("feature_columns", []))
-    if leaks:
-        raise RuntimeError(f"Metadata contains leakage features and cannot be served: {leaks}")
-    return meta
+    return load_bundle()
 
 
-@st.cache_data
 def load_encoding_maps() -> dict:
-    return json.loads(MAPS_PATH.read_text())
+    return load_metadata()["encoding_maps"]
 
 
 @st.cache_data(show_spinner="Loading data and computing predictions …")
@@ -169,15 +150,12 @@ st.set_page_config(
 
 st.title("💳 Credit Risk — Loan Default Predictor")
 
-if not CALIBRATED_MODEL_PATH.exists():
-    st.error("Calibrated model not found. Run `python src/calibrate.py` first.")
+try:
+    meta = load_metadata()
+except RuntimeError as exc:
+    st.error(str(exc))
     st.stop()
 
-if not RAW_MODEL_PATH.exists():
-    st.error("Raw LightGBM model not found. Run `python src/train.py --model lightgbm` first.")
-    st.stop()
-
-meta      = load_metadata()
 features  = meta["feature_columns"]
 saved_thr = meta["threshold"]
 
@@ -348,19 +326,21 @@ with tab_predict:
 
         r1, r2, r3 = st.columns(3)
         with r1: st.metric("Default Probability", f"{prob:.1%}")
-        with r2: st.metric("Prediction", "Default" if pred else "Fully Paid")
+        with r2: st.metric("Decision", "Refer / reject" if pred else "Within cutoff")
         with r3: st.metric("Risk Tier", label)
 
         if pred == 1:
-            st.error(f"**HIGH RISK** — model predicts default (prob = {prob:.1%})")
+            st.error(f"**Above the cutoff** — {label} risk tier, PD {prob:.1%} vs cutoff {saved_thr:.1%}")
+        elif label in ("High", "Very High"):
+            st.warning(f"**Just within the cutoff** — {label} risk tier, PD {prob:.1%} vs cutoff {saved_thr:.1%}")
         else:
-            st.success(f"**LOW RISK** — model predicts repayment (prob = {prob:.1%})")
+            st.success(f"**Within the cutoff** — {label} risk tier, PD {prob:.1%} vs cutoff {saved_thr:.1%}")
 
         st.markdown("**Default Probability**")
         st.progress(min(prob, 1.0))
         st.caption(
             f"Saved threshold: {saved_thr:.4f}  |  "
-            f"Predicted: {'Default (1)' if pred else 'Fully Paid (0)'}"
+            f"Decision: {'above' if pred else 'within'} the cutoff"
         )
 
         # ── Individual model explanation ────────────────────────────────────
@@ -746,7 +726,7 @@ with tab_business:
             "Loss Given Default",
             min_value=0.0,
             max_value=1.0,
-            value=0.45,
+            value=DEFAULT_LGD,
             step=0.05,
             format="%.2f",
         )

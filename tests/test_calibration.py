@@ -67,10 +67,9 @@ def _load_results() -> dict:
 
 
 def _tiny_X():
-    """Return a minimal DataFrame that matches the model's 99 feature columns."""
+    """Return a minimal DataFrame that matches the model's feature columns."""
     import pandas as pd
-    meta  = json.loads(META_PATH.read_text())
-    feats = meta["feature_columns"]
+    feats = _load_pkl("lightgbm_raw").booster_.feature_name()
     return pd.DataFrame([{col: 0.0 for col in feats}])
 
 
