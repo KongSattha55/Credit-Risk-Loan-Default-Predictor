@@ -264,7 +264,7 @@ pytest tests/ -v
 Latest local result:
 
 ```text
-289 passed
+299 passed
 ```
 
 GitHub Actions also runs the test suite on pushes and pull requests.
@@ -433,7 +433,7 @@ pytest tests/ -v
 
 [Retrain report](RETRAIN.md) covers the current served model.
 
-[Experiment history and checkpoints](EXPERIMENTS.md) covers V1 through V9, including [macroeconomic stress testing](MACRO_V9.md), [portfolio risk optimization](PORTFOLIO_V8.md), [dynamic loss severity](LOSS_V7.md), [survival analysis](SURVIVAL_V6.md), [profit-based approval](PROFIT_V5.md) and [CatBoost and stacking](ENSEMBLE_V4.md).
+[Experiment history and checkpoints](EXPERIMENTS.md) covers V1 through V11, including [adaptive calibration](CALIBRATION_V11.md), [validation and robustness](VALIDATION_V10.md), [macroeconomic stress testing](MACRO_V9.md), [portfolio risk optimization](PORTFOLIO_V8.md), [dynamic loss severity](LOSS_V7.md), [survival analysis](SURVIVAL_V6.md), [profit-based approval](PROFIT_V5.md) and [CatBoost and stacking](ENSEMBLE_V4.md).
 
 [Phase 1 charge-off and maturity results](MATURITY_RESULTS.md) compares the original served model with mature-cohort LightGBM fits.
 

@@ -1,5 +1,13 @@
 # Credit risk experiment history
 
+## V11 · Adaptive probability calibration
+
+[Calibration methods and V1–V11 comparison](CALIBRATION_V11.md) report prior-year selection, later-quarter reliability and portfolio outcomes. [Frozen V11 report](checkpoints/v11/CALIBRATION_V11.md).
+
+## V10 · Validation and robustness
+
+[Paired comparisons, calibration and drift](VALIDATION_V10.md) cover V1–V10 in the benchmark and separate later quarters. [Frozen V10 report](checkpoints/v10/VALIDATION_V10.md).
+
 ## V9 · Macroeconomic stress testing
 
 [Historical and stressed V1–V9 portfolios](MACRO_V9.md) compare recession, interest-rate and stagflation assumptions. [Frozen V9 report](checkpoints/v9/MACRO_V9.md).

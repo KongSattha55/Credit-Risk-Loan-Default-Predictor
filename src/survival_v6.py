@@ -99,10 +99,14 @@ def predict(model, x, term):
     return curves
 
 
-def evaluate(data, events, book, cols, term, year, *, return_scores=False):
+def evaluate(data, events, book, cols, term, year, *, return_scores=False, extra_test=None):
     print(term, year, flush=True)
     _, cal, test = split(data, term, year)
     train = data.issue_d.dt.year < year - 1
+    if extra_test is not None:
+        if (extra_test & (train | cal | test)).any():
+            raise ValueError("Overlapping evaluation extension")
+        test = test | extra_test
     va = cal & data.term.eq(term)
     idx = data.index[va].append(data.index[test])
     rows = data[train | va | test]
