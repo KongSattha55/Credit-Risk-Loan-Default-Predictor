@@ -1,7 +1,5 @@
 # Credit Risk / Loan Default Predictor
 
-> **New here?** [PROJECT_GUIDE.md](PROJECT_GUIDE.md) explains each step and what you can learn from it.
-
 Binary classification project for predicting LendingClub loan default risk at origination time. The model uses borrower, credit, and loan application fields available when a loan is issued, then returns a probability of default and a risk label for review or downstream lending decisions.
 
 ## Current Status
@@ -114,7 +112,6 @@ hardship_flag, loan_age_months
 ├── notebook/               EDA and LightGBM modeling notebooks
 ├── src/                    Data, training, calibration, SHAP, split, leakage code
 ├── tests/                  Unit and integration tests
-├── doc.md                  Full project documentation
 └── README.md               Quick-start and project summary
 ```
 
@@ -429,23 +426,11 @@ pytest tests/ -v
 
 ## Documentation
 
-[Project guide](PROJECT_GUIDE.md) explains each step of the project and what to learn from it.
-
 [Retrain report](RETRAIN.md) covers the current served model.
 
 [Experiment history and checkpoints](EXPERIMENTS.md) covers V1 through V11, including [adaptive calibration](CALIBRATION_V11.md), [validation and robustness](VALIDATION_V10.md), [macroeconomic stress testing](MACRO_V9.md), [portfolio risk optimization](PORTFOLIO_V8.md), [dynamic loss severity](LOSS_V7.md), [survival analysis](SURVIVAL_V6.md), [profit-based approval](PROFIT_V5.md) and [CatBoost and stacking](ENSEMBLE_V4.md).
 
 [Phase 1 charge-off and maturity results](MATURITY_RESULTS.md) compares the original served model with mature-cohort LightGBM fits.
-
-[Research review and proposed experiments](LITERATURE_REVIEW.md) covers loan outcome coverage, calibration, loss estimates and lending decisions.
-
-For the full project write-up, see:
-
-```text
-doc.md
-```
-
-That document includes detailed notes for project review, interview preparation, future maintenance, SHAP explainability, calibration, API/dashboard behavior, tests, and recommended improvements.
 
 ## License
 
