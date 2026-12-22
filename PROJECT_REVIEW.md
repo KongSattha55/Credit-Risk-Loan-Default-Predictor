@@ -1,5 +1,7 @@
 # Project Review: Credit Risk / Loan Default Predictor
 
+> **This is the first review, from before the fixes and the retrain.** For the current state, see [HONEST_REVIEW.md](HONEST_REVIEW.md).
+
 Reviewed 2026-12-21 at commit `b4dcd1a`. This file describes the project as it actually behaves today and lists what to improve, in order.
 
 **How to read the evidence tags**

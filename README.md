@@ -1,6 +1,6 @@
 # Credit Risk / Loan Default Predictor
 
-> **New here?** [PROJECT_GUIDE.md](PROJECT_GUIDE.md) explains each step and what you can learn from it.
+> **New here?** [PROJECT_GUIDE.md](PROJECT_GUIDE.md) explains each step and what you can learn from it. [HONEST_REVIEW.md](HONEST_REVIEW.md) says how good the project really is.
 
 Binary classification project for predicting LendingClub loan default risk at origination time. The model uses borrower, credit, and loan application fields available when a loan is issued, then returns a probability of default and a risk label for review or downstream lending decisions.
 
