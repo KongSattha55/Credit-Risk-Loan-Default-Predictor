@@ -38,4 +38,4 @@ A paired bootstrap of 10,000 month resamples gives a descriptive 95% range of âˆ
 
 ## Reproduce
 
-From the project root run `python -m src.temporal_v3` then `python -m src.temporal_summary`. See [fold and monthly results](artifacts/temporal_v3.json) and [summary with intervals](artifacts/temporal_v3_summary.csv). The V3 checkpoint preserves code, test source, results and this report. Training models are transient. Verify from the project root with `(cd checkpoints/v3 && shasum -a 256 -c SHA256SUMS)`.
+From the project root run `python -m src.temporal_v3` then `python -m src.temporal_summary`. See [fold and monthly results](../../artifacts/temporal_v3.json) and [summary with intervals](../../artifacts/temporal_v3_summary.csv). The V3 checkpoint preserves code, test source, results and this report. Training models are transient. Verify from the project root with `(cd checkpoints/v3 && shasum -a 256 -c SHA256SUMS)`.

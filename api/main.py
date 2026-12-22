@@ -29,8 +29,11 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 PROJECT_ROOT  = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(PROJECT_ROOT))  # allow `from src.xxx import`
 
-from src.inference_fe import apply_feature_engineering, risk_label
-from src.serving import MODEL_PATH, cutoff_for, load_bundle, load_served_model
+from src.explain_utils import score_reasons
+from src.inference_fe import (
+    PARTIAL_WARNING, apply_feature_engineering, filled_features, imputed_fields, risk_label,
+)
+from src.serving import MODEL_PATH, cutoff_for, load_bundle, load_served_model, served_booster
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -177,7 +180,19 @@ class LoanApplication(BaseModel):
         return self
 
 
+class ScoreReason(BaseModel):
+    feature: str
+    label: str
+    direction: Literal["higher", "lower"]
+    contribution: float = Field(description="Signed TreeSHAP value on the raw LightGBM score scale")
+
+
 class PredictionResponse(BaseModel):
+    reasons: list[ScoreReason] = Field(description=(
+        "Largest effects on the score relative to the model baseline, from supplied inputs only. "
+        "Referred loans list risk-raising reasons only."))
+    imputed_fields: list[str] = Field(description="Missing inputs filled with a training median or default category")
+    warning: str | None
     default_probability: float = Field(..., description="Predicted probability of default (0–1)")
     prediction:          int   = Field(..., description="1 = at or above the cutoff (refer), 0 = within it")
     threshold:           float = Field(..., description="Cutoff for this loan's term")
@@ -257,7 +272,11 @@ def predict(application: LoanApplication):
         raise HTTPException(status_code=422, detail=f"Invalid input: {exc}")
 
     pred = int(prob >= thresh)
+    missing = imputed_fields(application.model_dump(exclude_unset=True), features)
     return PredictionResponse(
+        reasons=next(score_reasons(served_booster(model), df, [pred], [filled_features(missing, features)])),
+        imputed_fields=missing,
+        warning=PARTIAL_WARNING if missing else None,
         default_probability=round(prob, 6),
         prediction=pred,
         threshold=thresh,

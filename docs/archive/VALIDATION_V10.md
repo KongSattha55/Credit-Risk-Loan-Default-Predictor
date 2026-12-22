@@ -52,6 +52,6 @@ Three-year underprediction exceeds the unresolved-outcome range. Interest rate s
 
 Use the existing project environment, V7 caches, V9 panel and frozen three additional monthly values from the local [FRED effective funds series](https://fred.stlouisfed.org/series/FEDFUNDS), lagged two months. Run `PYTHONPATH=.venv/cb-only python3 -m src.validation_scores` and `python3 -m src.validation_v10`, then `python3 -m pytest -q`. With CatBoost installed directly, omit the PYTHONPATH prefix. Optional arguments in three shared evaluators enable the extension and challenger while retaining their previous defaults. Production and previous checkpoint directories are unchanged.
 
-[Summary](artifacts/validation_v10_summary.csv) · [Calibration](artifacts/validation_v10_calibration.csv) · [Feature drift](artifacts/validation_v10_features.csv) · [Coverage](artifacts/validation_v10_coverage.csv) · [Monthly scenarios](artifacts/validation_v10_monthly.csv)
+[Summary](../../artifacts/validation_v10_summary.csv) · [Calibration](../../artifacts/validation_v10_calibration.csv) · [Feature drift](../../artifacts/validation_v10_features.csv) · [Coverage](../../artifacts/validation_v10_coverage.csv) · [Monthly scenarios](../../artifacts/validation_v10_monthly.csv)
 
 The checkpoint includes source, tests, dependency specifications and aggregate outputs. It relies on shared project modules and earlier checkpoints. Borrower records and fitted models are excluded. Verify with `(cd checkpoints/v10 && shasum -a 256 -c SHA256SUMS)`.

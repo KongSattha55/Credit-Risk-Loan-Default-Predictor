@@ -166,11 +166,8 @@ class TestPredict:
     def test_cutoff_depends_on_the_loan_term(self, client, monkeypatch, pd_value, term, expected):
         import api.main as api_main
 
-        class FixedModel:
-            def predict_proba(self, X):
-                return np.array([[1 - pd_value, pd_value]])
-
-        monkeypatch.setattr(api_main, "load_model", lambda: FixedModel())
+        monkeypatch.setattr(api_main.load_model(), "predict_proba",
+                            lambda X: np.array([[1 - pd_value, pd_value]]))
         data = client.post("/predict", json={**VALID_PAYLOAD, "term": term}).json()
         assert data["threshold"] == api_main.load_metadata()["thresholds"][str(term)]
         assert data["prediction"] == expected
@@ -234,3 +231,84 @@ class TestPredict:
         body = json.dumps({**VALID_PAYLOAD, "dti": float("nan")})
         resp = client.post("/predict", content=body, headers={"Content-Type": "application/json"})
         assert resp.status_code == 422
+
+
+def test_prediction_explains_actual_model_and_flags_imputation(client):
+    from api import main
+    from src.inference_fe import feature_inputs
+    from src.serving import served_booster
+
+    payload = {**VALID_PAYLOAD, "revol_bal": None}
+    result = client.post("/predict", json=payload).json()
+    assert "revol_bal" in result["imputed_fields"]
+    assert "annual_inc" not in result["imputed_fields"]
+    assert "median" in result["warning"]
+    cols = main.load_metadata()["feature_columns"]
+    frame = main._build_model_input(main.LoanApplication(**payload), cols)
+    booster = served_booster(main.load_model())
+    values = booster.predict(frame, pred_contrib=True)[0]
+    assert values.sum() == pytest.approx(booster.predict(frame, raw_score=True)[0])
+    reasons = result["reasons"]
+    assert len(reasons) == 3
+    assert result["prediction"] == 0  # both directions are shown within the cutoff
+    supplied = [i for i in np.argsort(-np.abs(values[:-1]))
+                if not set(feature_inputs(cols[i])) & set(result["imputed_fields"])]
+    for reason, i in zip(reasons, supplied[:3]):
+        assert reason["feature"] == cols[i]
+        assert reason["contribution"] == pytest.approx(values[i])
+        assert reason["direction"] == ("higher" if values[i] > 0 else "lower")
+
+
+def test_prediction_complete_input_has_no_imputation_warning(client):
+    from api import main
+
+    fields = main.LoanApplication.model_fields
+    medians = main.load_encoding_maps()["medians"]
+    payload = {**{k: v for k, v in medians.items() if k in fields}, **VALID_PAYLOAD}
+    result = client.post("/predict", json=payload).json()
+    assert result["imputed_fields"] == []
+    assert result["warning"] is None
+
+
+def test_reasons_never_cite_missing_inputs_and_referrals_only_raise_risk(client):
+    from api import main
+    from src.inference_fe import feature_inputs
+
+    required = {k: VALID_PAYLOAD[k] for k, f in main.LoanApplication.model_fields.items() if f.is_required()}
+    seen = set()
+    for change in ({}, {"term": 60}, {"int_rate": 29.99, "dti": 40.0, "grade": "F", "sub_grade": "F5"}):
+        result = client.post("/predict", json={**required, **change}).json()
+        seen.add(result["prediction"])
+        assert result["reasons"]
+        for reason in result["reasons"]:
+            assert not set(feature_inputs(reason["feature"])) & set(result["imputed_fields"])
+            if result["prediction"]:
+                assert reason["direction"] == "higher"
+    assert seen == {0, 1}
+
+
+def test_default_categories_are_listed_only_when_left_out(client):
+    names = {"initial_list_status", "application_type", "disbursement_method"}
+    given = client.post("/predict", json=VALID_PAYLOAD).json()
+    left_out = client.post("/predict", json={k: v for k, v in VALID_PAYLOAD.items() if k not in names}).json()
+    assert not names & set(given["imputed_fields"])
+    assert names <= set(left_out["imputed_fields"])
+    assert left_out["default_probability"] == given["default_probability"]
+
+
+def test_feature_inputs_match_the_feature_engineering():
+    """Changing one raw input must change exactly the features mapped to it."""
+    from api import main
+    from src.inference_fe import apply_feature_engineering, feature_inputs
+
+    maps, cols = main.load_encoding_maps(), main.load_metadata()["feature_columns"]
+    raw = {**dict.fromkeys(maps["medians"], 1.0), **VALID_PAYLOAD,
+           "total_bc_limit": 9000.0, "bc_open_to_buy": 2000.0, "collections_12_mths_ex_med": 1.0}
+    maps = {**maps, "caps": {}}
+    other = {"term": 60, "grade": "E", "sub_grade": "E1", "home_ownership": "OWN",
+             "verification_status": "Not Verified", "purpose": "small_business", "addr_state": "NV",
+             "initial_list_status": "f", "application_type": "Joint App", "disbursement_method": "DirectPay"}
+    base = apply_feature_engineering(raw, maps)
+    for name in {n for col in cols for n in feature_inputs(col)}:
+        changed = apply_feature_engineering({**raw, name: other[name] if name in other else raw[name] + 7}, maps)
+        assert {c for c in cols if changed[c] != base[c]} == {c for c in cols if name in feature_inputs(c)}, name

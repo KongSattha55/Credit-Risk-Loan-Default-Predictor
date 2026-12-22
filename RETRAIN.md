@@ -1,10 +1,10 @@
 # Retraining the served model
 
-**The new model replaces the old one.** It ranks loans better, uses the right loans for training, and treats missing inputs the same way in training and serving. With its new cutoffs, simulated profit on 2013–2015 loans rises from $170M to $213M at a 5% funding cost.
+On the five cohorts below, the new recipe averaged 0.6591 ROC-AUC. Ranking by interest rate alone averaged 0.6400 on the same loans. Each cohort gets equal weight. See the [rate baseline](artifacts/review_audit.json) and [profit comparison](PROFIT_CUTOFF.md).
 
 ## Results
 
-Fairest test: refit each recipe on earlier loans and score finished loans it never saw.
+Each recipe was refitted on earlier loans and evaluated on January–September originations with final outcomes (charged off or fully paid).
 
 | Term | Issued | Loans | Old AUC | New AUC | Old Brier | New Brier |
 |---|---:|---:|---:|---:|---:|---:|
@@ -40,7 +40,7 @@ The V4 research model scored AUC .6998 and .6152 on the same loans, but it train
 
 ### Profit
 
-The profit gain comes mainly from the model. With its own best cutoffs, the old model reached $176M on the same loans.
+At 5% funding cost the served cutoffs simulated $213.1M versus $93.4M for funding all loans. The previous model reached $176M with its own optimized cutoffs. See the [year-by-year results and limitations](PROFIT_CUTOFF.md).
 
 ## What changed
 
@@ -78,3 +78,23 @@ python src/serving.py
 ```
 
 The previous served model is kept in `checkpoints/v1/`.
+
+## Referral audit
+
+We compared the served model with a refit that omitted `state_default_rate`, retained the same tree count and recency weights, and repeated sigmoid calibration. Both used the served cutoffs. The audit covers 100,610 labeled loans from October–December 2015 (36 months) and October–December 2013 (60 months). Unlike the final-outcome test above, this includes defaults and loans 31–120 days late as positives.
+
+| Income fifth | Repaid loans | Referred among repaid | Without state |
+|---|---:|---:|---:|
+| Lowest | 16,066 | 43.10% | 43.16% |
+| Second | 17,159 | 25.86% | 25.93% |
+| Middle | 16,354 | 19.29% | 18.69% |
+| Fourth | 18,193 | 12.78% | 12.60% |
+| Highest | 16,664 | 6.68% | 6.58% |
+
+The lowest-to-highest gap widened slightly from 36.42 to 36.58 percentage points. Pooled ROC-AUC fell from 0.7093 to 0.7081 and Brier score rose from 0.12474 to 0.12485.
+
+Removing state did narrow the differences between states. Across the 28 states with at least 1,000 loans, the share of all loans referred ranged from 16.3% to 36.1% with state and from 20.1% to 30.2% without it. The standard deviation of those rates fell from 5.6 to 2.6 percentage points.
+
+We retained the served model for now. Dropping `state_default_rate` is worth considering at the next retrain, because it removes much of the state effect for a very small loss of accuracy.
+
+Income groups use all labeled loans, with ties kept together. Term and issue year differ across the sample. The rates describe simulated referrals under each rule and cannot establish causation or protected-group fairness. Some states have few observations. Check denominators in the [income, state and term tables](artifacts/review_audit.json). Regenerate them after retraining with `python -m src.review_audit`.

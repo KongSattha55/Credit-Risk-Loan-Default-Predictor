@@ -112,3 +112,54 @@ def apply_feature_engineering(raw: dict, maps: dict) -> dict:
 def risk_label(prob: float) -> str:
     """Return the canonical business risk band for a single probability."""
     return assign_risk_band(prob)
+
+
+# Raw inputs behind each engineered feature. Anything not listed is a raw input
+# itself, or the log of one.
+_FEATURE_INPUTS = {
+    "grade_enc": ("grade",),
+    "sub_grade_enc": ("sub_grade",),
+    "verification_status_enc": ("verification_status",),
+    "home_ownership_enc": ("home_ownership",),
+    "term_60": ("term",),
+    "initial_list_status_enc": ("initial_list_status",),
+    "application_type_joint": ("application_type",),
+    "disbursement_direct": ("disbursement_method",),
+    "purpose_rate_enc": ("purpose",),
+    "state_default_rate": ("addr_state",),
+    "emp_title_log_freq": ("emp_title",),
+    "loan_to_income": ("loan_amnt", "annual_inc"),
+    "installment_to_income": ("installment", "annual_inc"),
+    "credit_util_total": ("revol_bal", "tot_hi_cred_lim"),
+    "bc_util_ratio": ("total_bc_limit", "bc_open_to_buy"),
+    "int_rate_x_term": ("int_rate", "term"),
+    "fico_dti_score": ("fico_range_low", "dti"),
+    "derog_ratio": ("pub_rec", "collections_12_mths_ex_med", "total_acc"),
+    "inq_per_acc": ("inq_last_6mths", "open_acc"),
+    "revolving_debt_share": ("revol_bal", "total_bal_ex_mort"),
+    **{f"{col}_log": (col,) for col in _LOG_COLS},
+}
+
+
+def feature_inputs(feature: str) -> tuple[str, ...]:
+    """Raw inputs that a model feature is computed from."""
+    return _FEATURE_INPUTS.get(feature, (feature,))
+
+
+def imputed_fields(raw: dict, features) -> list[str]:
+    """Raw inputs this model uses that were missing, so a median or default was used."""
+    used = {name for feature in features for name in feature_inputs(feature)}
+    return sorted(name for name in used if _is_missing(raw.get(name)))
+
+
+def filled_features(missing, features) -> set[str]:
+    """Model features computed wholly or partly from the missing inputs."""
+    missing = set(missing)
+    return {f for f in features if missing.intersection(feature_inputs(f))}
+
+
+PARTIAL_WARNING = (
+    "Training medians or default categories were used for missing inputs, and "
+    "reasons based on them are left out. The risk tier and referral "
+    "can change with complete information. Review the missing fields before use."
+)
