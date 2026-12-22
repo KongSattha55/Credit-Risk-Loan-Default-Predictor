@@ -1,74 +1,35 @@
-# Approval cutoff by profit
+# Approval cutoffs and simulated profit
 
-> **Update after the [retrain](RETRAIN.md).** The new model's cutoffs are **0.19 for 36 months and 0.33 for 60 months**. The rest of this page explains the method using the previous model (0.24 and 0.40).
->
-> | Loans issued 2013–2015, 5% funding | Previous model | New model |
-> |---|---:|---:|
-> | Estimated profit | $170.3M | **$213.1M** |
-> | 36-month loans | $48.6M | $73.1M |
-> | 60-month loans | $121.7M | $140.0M |
-> | Amount lent | $9.0B | $8.7B |
-> | Loans approved | 77% | 72% |
->
-> The best cutoffs at 5% were 0.20 and 0.35. The served ones give up under 0.5% of that profit and do better if funding costs 6% or servicing costs 2%. At 6% funding the new cutoffs still earn $76M; at 7% they lose $62M. 36-month loans issued in 2015 still lose $1.3M.
+The API refers loans with estimated default probability at or above 0.19 for 36 months and 0.33 for 60 months. The simulation assumes that every referral goes unfunded and every other loan is funded. It can only evaluate loans LendingClub actually funded.
 
-**The 3-year cutoff stays at 0.24 and the 5-year cutoff rises from 0.24 to 0.40.** On loans issued 2013–2015, at a 5% funding cost, this raises estimated profit from $95M to $170M. The API and dashboard use these cutoffs.
+## Where the gain came from
 
-| Loans issued 2013–2015 | Before (0.24 for all) | Now (0.24 / 0.40) |
-|---|---:|---:|
-| Estimated profit | $95.1M | **$170.3M** |
-| Amount lent | $7.0B | $9.0B |
-| Loans approved | 65% | 77% |
-| 3-year loans: profit | $48.6M | $48.6M |
-| 5-year loans: approved | 24% | 63% |
-| 5-year loans: profit | $46.5M | **$121.7M** |
+| Issue year | Fund all ($M) | Served cutoffs ($M) | Difference ($M) |
+|---|---:|---:|---:|
+| 2013 | 97.50 | 85.51 | −11.99 |
+| 2014 | 83.98 | 103.47 | +19.50 |
+| 2015 | −88.07 | 24.12 | +112.19 |
+| Total | 93.40 | 213.10 | +119.70 |
 
-## Why one cutoff does not work
+Totals use unrounded amounts. The cutoffs were selected on these years and some loans also contributed to model development. The estimate is retrospective. At 7% funding cost the served policy loses about $62M.
 
-Five-year borrowers paid higher interest rates. At the same predicted risk they earned the lender more, so they can carry a higher cutoff. The old cutoff was chosen for F1, which ignores interest. It turned away three in four 5-year loans, most of which made money.
+The base case deducts principal funded, collection fees, 1% servicing on receipts and 5% annual funding on estimated dollar-years outstanding. Unfinished loans add an assumed 90% of remaining principal if current and 10% otherwise, with no further interest. This matters especially for recent 60-month loans. The simulation omits taxes, other operating costs and changes in applicant behavior.
 
-The extra 5-year loans are riskier: 28.8% of those that have finished were charged off. Interest covered the losses.
+## Would accounting for interest help?
 
-## How profit is measured
+For each term we used the previous issue year's loans to estimate profit per dollar from default probability, its square and the loan rate. The regression weights loans by funded amount. The rate-aware rule funds loans with positive estimated margins. The lowest-rate baseline funds the same number as the served cutoffs.
 
-Payments received less a 1% servicing fee, collection fees, the amount lent, and the cost of funding the balance while it was outstanding. All cash figures come from the LendingClub file. Loans that had not finished by the snapshot are kept, assuming 90% of the remaining balance is repaid on current loans and 10% on late ones, with no further interest.
+| Policy | 36m funded ($M) | 36m profit ($M) | 60m funded ($M) | 60m profit ($M) |
+|---|---:|---:|---:|---:|
+| Fund all | 1,129.51 | −19.969 | 233.47 | 18.897 |
+| Lowest rates | 864.48 | −9.579 | 157.54 | 12.216 |
+| Served cutoffs | 868.51 | −3.732 | 161.89 | 16.521 |
+| Rate-aware | 580.24 | 0.772 | 207.98 | 18.911 |
 
-## Funding cost matters most
+These are October–December originations in 2015 for 36 months and 2013 for 60 months. All 100,699 loans are included, even those without final outcomes.
 
-Best cutoff if chosen purely for profit on 2013–2015 loans:
-
-| Funding cost | 3-year | 5-year | Profit, before | Profit, now |
-|---:|---:|---:|---:|---:|
-| 3% | 0.32 | 0.52 | $298M | $450M |
-| 4% | 0.27 | 0.50 | $197M | $310M |
-| **5%** | **0.22** | **0.45** | **$95M** | **$170M** |
-| 6% | approve none | 0.39 | -$7M | $30M |
-| 7% | approve none | 0.32 | -$108M | -$110M |
-
-5% is an assumption, not a figure from the data. At 6% or more, 3-year loans lose money at any cutoff and pricing is the problem, not the cutoff.
-
-**Why 0.40 and not 0.45 for 5-year loans:** it gives up about 4% of the profit in the base case, but does better if only 70% of the unfinished balance is repaid, if servicing costs 2%, or if funding costs 6%.
-
-## Limits
-
-- **Newer loans were worse.** At the new cutoffs, 5-year loans earned $42M in 2013, $58M in 2014 and $21M in 2015, although 2015 was the largest year. The added 5-year loans issued in November and December 2015 lost money. Three-year loans from 2015 lose $13M at the 0.24 cutoff.
-- **Cutoffs chosen on past years did not carry over well.** Choosing on 2012–2014 and applying to 2015 gives a loss for both terms. Review the cutoffs regularly.
-- **Not finished:** 17% of 2014 and 33% of 2015 five-year loans were still open.
-- **The model has seen these loans.** Its AUC on 2015 three-year loans is 0.701, against 0.687 for the same recipe trained only on earlier loans. The 5-year gain comes mainly from approving more loans, so it depends little on this.
-- Only loans LendingClub approved are covered. Profit is not discounted, and origination fees and overheads are excluded.
-
-## A better rule to try next
-
-A rule that also looks at the interest rate, approving when predicted profit is positive, turned the 2015 three-year result from a $13M loss into a $13M profit using only earlier years to fit it. It approved 41% of those loans instead of 83%. For 5-year loans it was not consistently better.
-
-## Effect on the 2017+ test set
-
-Recall falls from 69.4% to 57.4%, and flagged loans from 48.0% to 38.5%. That is the intended trade: more defaults are accepted because interest pays for them. These loans are too recent to measure profit.
-
-## Change the cutoffs
-
-Edit `PROPOSED` in `src/profit_cutoff.py`, then run `python -m src.profit_cutoff` and `python src/serving.py`. After a retrain, the bundle falls back to one max-F1 threshold until `PROPOSED_FOR` is updated for the new model.
+**Keep the current cutoffs for now.** The alternative improved simulated profit in both samples, but lent $288M less on shorter loans and $46M more on longer loans. On longer loans it beat funding everyone by only about $14,500. Both samples cover one quarter and prior-year outcomes may have been unavailable at decision time. A switch needs a comparison at equal funding budgets across later cohorts using only outcomes known at scoring time.
 
 ## Reproduce
 
-`python -m src.profit_cutoff --funding-cost 0.05` needs the raw LendingClub file and `data/interim/loans_features.parquet`. It checks that its scores match the served model and writes [all results](artifacts/profit_cutoff.json).
+With the [model and data](RETRAIN.md) in place, run `python -m src.profit_cutoff --funding-cost 0.05` for the [cutoff analysis](artifacts/profit_cutoff.json) and `python -m src.review_audit` for [annual results and policy comparisons](artifacts/review_audit.json).

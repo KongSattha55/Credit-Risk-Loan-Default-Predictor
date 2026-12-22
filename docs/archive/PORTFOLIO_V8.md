@@ -44,4 +44,4 @@ These five cohorts were reused for development. Previous-year repayment outcomes
 
 From the project root with the V7 caches, run `python3 -m src.portfolio_v8` then `python3 -m pytest -q`. To recreate missing inputs, follow LOSS_V7.md. Verify this checkpoint with `(cd checkpoints/v8 && shasum -a 256 -c SHA256SUMS)`. It includes the experiment code, tests, dependency specifications, report and aggregate results. It relies on the shared project modules and previous checkpoints. No borrower records are archived.
 
-[Summary](artifacts/portfolio_v8_summary.csv) · [Monthly results](artifacts/portfolio_v8_monthly.csv) · [Budget sensitivity](artifacts/portfolio_v8_budgets.csv) · [Risk scenarios](artifacts/portfolio_v8_risk.csv)
+[Summary](../../artifacts/portfolio_v8_summary.csv) · [Monthly results](../../artifacts/portfolio_v8_monthly.csv) · [Budget sensitivity](../../artifacts/portfolio_v8_budgets.csv) · [Risk scenarios](../../artifacts/portfolio_v8_risk.csv)

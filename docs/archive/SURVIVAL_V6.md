@@ -45,4 +45,4 @@ This descriptive analysis pools vintages and never supplies model inputs. Recent
 
 From the project root with the accepted archive and V5 score cache available, run `python3 -m src.survival_v6` and then `python3 -m src.survival_summary`. If the V5 cache is absent, first follow the score-generation step in PROFIT_V5.md. Run `python3 -m pytest -q`. Verify the archive with `(cd checkpoints/v6 && shasum -a 256 -c SHA256SUMS)`. Code, test source and aggregate results are saved. Fitted models and borrower-level records are excluded.
 
-[Version summary](artifacts/survival_v6_summary.csv) · [Horizon and policy results](artifacts/survival_v6.json) · [Monthly life tables](artifacts/survival_v6_life_table.csv)
+[Version summary](../../artifacts/survival_v6_summary.csv) · [Horizon and policy results](../../artifacts/survival_v6.json) · [Monthly life tables](../../artifacts/survival_v6_life_table.csv)

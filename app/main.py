@@ -25,7 +25,7 @@ sys.path.insert(0, str(PROJECT_ROOT))   # allow `from src.xxx import`
 INTERIM_PATH  = PROJECT_ROOT / "data" / "interim"   / "loans_features.parquet"
 CLEANED_PATH  = PROJECT_ROOT / "data" / "processed"  / "loans_cleaned.parquet"
 
-from src.explain_utils import summarize_shap_local
+from src.explain_utils import score_reasons, summarize_shap_local
 from src.business_risk import (
     DEFAULT_LGD, assign_risk_band, calculate_expected_loss, portfolio_summary, threshold_business_table,
 )
@@ -105,7 +105,9 @@ def load_test_predictions() -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndar
 # Helpers
 # ══════════════════════════════════════════════════════════════════════════
 
-from src.inference_fe import apply_feature_engineering, risk_label
+from src.inference_fe import (
+    PARTIAL_WARNING, apply_feature_engineering, filled_features, imputed_fields, risk_label,
+)
 
 
 def predict_single(inputs: dict, feature_columns: list[str]) -> float:
@@ -313,8 +315,6 @@ with tab_predict:
         "delinq_2yrs": delinq_2yrs, "fico_range_low": fico_range_low,
         "inq_last_6mths": inq_last_6mths, "open_acc": open_acc, "pub_rec": pub_rec,
         "revol_bal": revol_bal, "revol_util": revol_util, "total_acc": total_acc,
-        "initial_list_status": "w", "application_type": "Individual",
-        "disbursement_method": "Cash",
         "cr_history_months": cr_history_months,
         "mort_acc": mort_acc, "tot_cur_bal": tot_cur_bal, "avg_cur_bal": avg_cur_bal,
         "bc_util": bc_util, "pct_tl_nvr_dlq": pct_tl_nvr_dlq,
@@ -327,6 +327,11 @@ with tab_predict:
         with st.spinner("Running model …"):
             prob = predict_single(inputs, features)
 
+        missing = imputed_fields(inputs, features)
+        if missing:
+            st.warning(PARTIAL_WARNING)
+            with st.expander("Fields filled with training medians or defaults"):
+                st.write(", ".join(missing))
         label = risk_label(prob)
         cutoff = cutoffs[term]
         pred  = int(prob >= cutoff)
@@ -334,7 +339,7 @@ with tab_predict:
 
         r1, r2, r3 = st.columns(3)
         with r1: st.metric("Default Probability", f"{prob:.1%}")
-        with r2: st.metric("Decision", "Refer / reject" if pred else "Within cutoff")
+        with r2: st.metric("Decision", "Refer for review" if pred else "Within cutoff")
         with r3: st.metric("Risk Tier", label)
 
         if pred == 1:
@@ -364,7 +369,8 @@ with tab_predict:
             explainer  = load_shap_explainer()
             shap_vals  = positive_class_shap_values(explainer.shap_values(row))[0]
             feat_vals  = row.iloc[0].values
-            summary    = summarize_shap_local(shap_vals, feat_vals, features, top_n=5)
+            summary    = summarize_shap_local(
+                shap_vals, feat_vals, features, top_n=5, filled=filled_features(missing, features))
 
             c_inc, c_dec = st.columns(2)
             with c_inc:
@@ -392,7 +398,9 @@ with tab_predict:
             top_shap  = [float(shap_vals[i]) for i in order][::-1]
             top_raw   = [float(feat_vals[i]) for i in order][::-1]
             colors    = ["#E53935" if v > 0 else "#1E88E5" for v in top_shap]
-            labels    = [f"{f} = {v:.3g}" for f, v in zip(top_feats, top_raw)]
+            filled    = filled_features(missing, features)
+            labels    = [f"{f} = {v:.3g}" + (" (filled in)" if f in filled else "")
+                         for f, v in zip(top_feats, top_raw)]
 
             shap_fig = go.Figure(go.Bar(
                 x=top_shap, y=labels, orientation="h",
@@ -879,18 +887,29 @@ with tab_batch:
             with st.spinner(f"Scoring {len(df_in):,} rows …"):
                 df_in["term"] = batch_terms.astype(int)
                 maps = load_encoding_maps()
+                records = df_in.to_dict(orient="records")
                 engineered = [
                     {col: eng[col] for col in features}
                     for eng in (apply_feature_engineering(row, maps)
-                                for row in df_in.to_dict(orient="records"))
+                                for row in records)
                 ]
                 X_batch = pd.DataFrame(engineered).astype("float32")
                 probs   = load_calibrated_model().predict_proba(X_batch)[:, 1]
 
                 out = df_in.copy()
+                missing = [imputed_fields(row, features) for row in records]
+                out["imputed_fields"] = [", ".join(names) for names in missing]
+                if any(missing):
+                    st.warning(PARTIAL_WARNING)
                 out["default_probability"] = probs
                 out["cutoff"]              = out["term"].map(cutoffs)
                 out["prediction"]          = (probs >= out["cutoff"]).astype(int)
+                out["score_reasons"] = [
+                    ", ".join(f"{item['label']} ({item['direction']} risk)" for item in reasons)
+                    for reasons in score_reasons(
+                        served_booster(load_calibrated_model()), X_batch, out["prediction"],
+                        (filled_features(names, features) for names in missing))
+                ]
                 out["risk_tier"]           = [risk_label(p) for p in probs]
 
             st.markdown("#### Results")

@@ -2,39 +2,39 @@
 
 ## V11 · Adaptive probability calibration
 
-[Calibration methods and V1–V11 comparison](CALIBRATION_V11.md) report prior-year selection, later-quarter reliability and portfolio outcomes. [Frozen V11 report](checkpoints/v11/CALIBRATION_V11.md).
+[Calibration methods and V1–V11 comparison](docs/archive/CALIBRATION_V11.md) report prior-year selection, later-quarter reliability and portfolio outcomes. [Frozen V11 report](checkpoints/v11/CALIBRATION_V11.md).
 
 ## V10 · Validation and robustness
 
-[Paired comparisons, calibration and drift](VALIDATION_V10.md) cover V1–V10 in the benchmark and separate later quarters. [Frozen V10 report](checkpoints/v10/VALIDATION_V10.md).
+[Paired comparisons, calibration and drift](docs/archive/VALIDATION_V10.md) cover V1–V10 in the benchmark and separate later quarters. [Frozen V10 report](checkpoints/v10/VALIDATION_V10.md).
 
 ## V9 · Macroeconomic stress testing
 
-[Historical and stressed V1–V9 portfolios](MACRO_V9.md) compare recession, interest-rate and stagflation assumptions. [Frozen V9 report](checkpoints/v9/MACRO_V9.md).
+[Historical and stressed V1–V9 portfolios](docs/archive/MACRO_V9.md) compare recession, interest-rate and stagflation assumptions. [Frozen V9 report](checkpoints/v9/MACRO_V9.md).
 
 ## V8 · Portfolio risk optimization
 
-[Common funding budgets and V1–V8 results](PORTFOLIO_V8.md) compare profit, principal loss and tail risk. [Frozen V8 report](checkpoints/v8/PORTFOLIO_V8.md).
+[Common funding budgets and V1–V8 results](docs/archive/PORTFOLIO_V8.md) compare profit, principal loss and tail risk. [Frozen V8 report](checkpoints/v8/PORTFOLIO_V8.md).
 
 ## V7 · Dynamic loss severity
 
-[Expected loss and V1–V7 comparison](LOSS_V7.md) reports exposure, recovery, forecast error and simulated profit. [Frozen V7 report](checkpoints/v7/LOSS_V7.md).
+[Expected loss and V1–V7 comparison](docs/archive/LOSS_V7.md) reports exposure, recovery, forecast error and simulated profit. [Frozen V7 report](checkpoints/v7/LOSS_V7.md).
 
 ## V6 · Competing risks
 
-[Survival analysis and V1–V6 comparison](SURVIVAL_V6.md) reports payoff and payment cessation proxies, final charge-off performance and simulated profit. [Frozen V6 report](checkpoints/v6/SURVIVAL_V6.md).
+[Survival analysis and V1–V6 comparison](docs/archive/SURVIVAL_V6.md) reports payoff and payment cessation proxies, final charge-off performance and simulated profit. [Frozen V6 report](checkpoints/v6/SURVIVAL_V6.md).
 
 ## V5 · Profit-based approval
 
-[Policy comparison](PROFIT_V5.md) evaluates V1–V4 scores using F1, profit cutoffs and rate-aware approval. V5 combines the V4 stack with rate-aware approval. [Frozen V5 report](checkpoints/v5/PROFIT_V5.md).
+[Policy comparison](docs/archive/PROFIT_V5.md) evaluates V1–V4 scores using F1, profit cutoffs and rate-aware approval. V5 combines the V4 stack with rate-aware approval. [Frozen V5 report](checkpoints/v5/PROFIT_V5.md).
 
 ## V4 · Temporal ensembles
 
-[CatBoost and stacking comparison](ENSEMBLE_V4.md) covers all four versions. The stack achieved .142124 mean Brier and the three-model average achieved .660656 mean AUC. [Frozen V4 report](checkpoints/v4/ENSEMBLE_V4.md).
+[CatBoost and stacking comparison](docs/archive/ENSEMBLE_V4.md) covers all four versions. The stack achieved .142124 mean Brier and the three-model average achieved .660656 mean AUC. [Frozen V4 report](checkpoints/v4/ENSEMBLE_V4.md).
 
 ## V3 · Temporal weighting
 
-[Results and limitations](TEMPORAL_V3.md) compare training and calibration weights with V1 and V2. Combined weighting reduced average Brier score to .142312. [Frozen V3 report](checkpoints/v3/TEMPORAL_V3.md).
+[Results and limitations](docs/archive/TEMPORAL_V3.md) compare training and calibration weights with V1 and V2. Combined weighting reduced average Brier score to .142312. [Frozen V3 report](checkpoints/v3/TEMPORAL_V3.md).
 
 ## V1 · Frozen reference
 

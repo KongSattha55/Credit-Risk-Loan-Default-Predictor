@@ -42,4 +42,4 @@ No 2017–18 loan meets the age rule. The following diagnostic scores only termi
 
 ## Reproduce
 
-Run `python -m src.maturity` with the accepted archive, current serving bundle, calibrated pickle and original feature parquet present. The command rebuilds a local interim cache, saves four experimental pickles under `data/interim/`, and writes [all metrics and counts](artifacts/maturity_comparison.json). Each pooled fit uses the date split for its indicated test term. The existing cleaning, training and serving defaults remain unchanged. Run `python -m pytest -q` for regression tests.
+Run `python -m src.maturity` with the accepted archive, current serving bundle, calibrated pickle and original feature parquet present. The command rebuilds a local interim cache, saves four experimental pickles under `data/interim/`, and writes [all metrics and counts](../../artifacts/maturity_comparison.json). Each pooled fit uses the date split for its indicated test term. The existing cleaning, training and serving defaults remain unchanged. Run `python -m pytest -q` for regression tests.

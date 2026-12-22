@@ -43,6 +43,6 @@ The 2012 five-year cohort accounts for about 90% of the net equal-cohort Brier i
 
 Use the existing project environment with CatBoost 1.2.10 added (see requirements-v4.txt). In this workspace run `PYTHONPATH=.venv/cb-only python3 -m src.ensemble_v4` followed by `python3 -m src.ensemble_summary`. The code requires the earlier checkpoint directories and Phase 1 cache or accepted archive. Run `python3 -m pytest -q` for tests.
 
-[Fold scores, coefficients and monthly Brier scores](artifacts/ensemble_v4.json) · [Summary CSV](artifacts/ensemble_v4_summary.csv)
+[Fold scores, coefficients and monthly Brier scores](../../artifacts/ensemble_v4.json) · [Summary CSV](../../artifacts/ensemble_v4_summary.csv)
 
 V4 archives experiment code, test source, dependency specification, metrics and report. The fitted models are transient. Verify with `(cd checkpoints/v4 && shasum -a 256 -c SHA256SUMS)`.

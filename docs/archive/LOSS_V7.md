@@ -38,6 +38,6 @@ The historical snapshot gives unequal recovery follow-up. Some prior-year outcom
 
 With the original accepted archive, Phase 1 cache and V5 score cache, run `python3 -m src.lgd_scores`, then `python3 -m src.loss_v7` and `python3 -m pytest -q`. If necessary, rebuild the caches using PROFIT_V5.md. The V6 evaluator now optionally returns scores. Its default behavior and frozen checkpoint are unchanged. V7 verifies historical classification metrics within 0.0000001 before caching scores locally.
 
-[Version totals](artifacts/loss_v7_summary.csv) · [Cohort errors](artifacts/loss_v7_folds.csv) · [Approval and stress scenarios](artifacts/loss_v7_policy.csv)
+[Version totals](../../artifacts/loss_v7_summary.csv) · [Cohort errors](../../artifacts/loss_v7_folds.csv) · [Approval and stress scenarios](../../artifacts/loss_v7_policy.csv)
 
 The checkpoint contains source, tests, dependency specifications, report and aggregate results. Borrower records and fitted regressors are excluded. Verify with `(cd checkpoints/v7 && shasum -a 256 -c SHA256SUMS)`.

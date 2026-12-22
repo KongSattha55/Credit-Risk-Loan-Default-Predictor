@@ -39,29 +39,6 @@ _FEATURE_LABELS = {
     "mo_sin_rcnt_rev_tl_op": "Months since recent revolving account opened",
 }
 
-_VALUE_HINTS = {
-    "int_rate": ("high", "low"),
-    "dti": ("high", "low"),
-    "loan_to_income": ("high", "low"),
-    "installment_to_income": ("high", "low"),
-    "revol_util": ("high", "low"),
-    "bc_util": ("high", "low"),
-    "bc_util_ratio": ("high", "low"),
-    "inq_last_6mths": ("high", "low"),
-    "inq_per_acc": ("high", "low"),
-    "fico_range_low": ("relatively low", "strong"),
-    "annual_inc": ("lower", "high"),
-    "annual_inc_log": ("lower", "high"),
-    "cr_history_months": ("shorter", "longer"),
-    "term_60": ("60 months", "not 60 months"),
-    "fico_dti_score": ("weaker compared with debt burden", "strong compared with debt burden"),
-    "acc_open_past_24mths": ("high", "low"),
-    "total_bc_limit": ("lower", "higher"),
-    "total_il_high_credit_limit": ("lower", "higher"),
-    "mo_sin_rcnt_rev_tl_op": ("recent", "less recent"),
-}
-
-
 def _feature_label(feature_name: str) -> str:
     return _FEATURE_LABELS.get(feature_name, feature_name.replace("_", " "))
 
@@ -83,10 +60,31 @@ def explain_feature_direction(feature_name: str, value: Any, shap_value: float) 
     label = _feature_label(feature_name)
     value_text = _format_value(value)
     increases_risk = float(shap_value) > 0
-    high_hint, low_hint = _VALUE_HINTS.get(feature_name, ("notable", "favorable"))
-    descriptor = high_hint if increases_risk else low_hint
     direction = "increases" if increases_risk else "reduces"
-    return f"{label} is {descriptor} ({value_text}), which {direction} predicted default risk."
+    return f"{label} ({value_text}) {direction} predicted default risk."
+
+
+def score_reasons(booster, frame, referred, filled, top_n=3):
+    """Top signed TreeSHAP contributions on the booster scale, excluding the bias.
+
+    For each row, `filled` holds the features computed from missing inputs, which
+    are never given as reasons. Rows in `referred` list only risk-raising reasons.
+    """
+    if list(frame.columns) != booster.feature_name():
+        raise ValueError("Explanation inputs must match the served feature order")
+    values = booster.predict(frame, pred_contrib=True, num_threads=1)[:, :-1]
+    for row, refer, skip in zip(values, referred, filled, strict=True):
+        reasons = []
+        for i in np.argsort(-np.abs(row), kind="stable"):
+            name = frame.columns[i]
+            if len(reasons) == top_n or row[i] == 0:
+                break
+            if name in skip or (refer and row[i] < 0):
+                continue
+            reasons.append(dict(feature=name, label=_feature_label(name),
+                                direction="higher" if row[i] > 0 else "lower",
+                                contribution=float(row[i])))
+        yield reasons
 
 
 def summarize_shap_local(
@@ -94,8 +92,12 @@ def summarize_shap_local(
     feature_values,
     feature_names,
     top_n: int = 5,
+    filled=(),
 ) -> dict[str, Any]:
-    """Summarize positive and negative local drivers in business language."""
+    """Summarize positive and negative local drivers in business language.
+
+    Features in `filled` came from missing inputs and are left out.
+    """
     shap_arr = np.asarray(shap_values, dtype=float)
     value_arr = np.asarray(feature_values)
     names = list(feature_names)
@@ -105,8 +107,9 @@ def summarize_shap_local(
     if len(shap_arr) != len(names) or len(value_arr) != len(names):
         raise ValueError("shap_values, feature_values, and feature_names must have the same length")
 
-    positive_idx = [i for i in np.argsort(shap_arr)[::-1] if shap_arr[i] > 0][:top_n]
-    negative_idx = [i for i in np.argsort(shap_arr) if shap_arr[i] < 0][:top_n]
+    order = [i for i in np.argsort(shap_arr) if names[i] not in filled]
+    positive_idx = [i for i in order[::-1] if shap_arr[i] > 0][:top_n]
+    negative_idx = [i for i in order if shap_arr[i] < 0][:top_n]
 
     def _driver(i: int) -> dict[str, Any]:
         return {
